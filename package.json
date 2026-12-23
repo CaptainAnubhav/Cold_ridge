@@ -1,0 +1,13 @@
+{
+  "name": "cold-ridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "build": "node tools/build.mjs",
+    "playtest": "node tools/build.mjs && node tools/playtest.mjs"
+  },
+  "dependencies": { "three": "0.160.0" },
+  "devDependencies": { "playwright": "^1.58.0" }
+}
