@@ -49,6 +49,8 @@ vec2 fld(vec3 p){return texture(uFld,(p-uFO)*uFR).rg;}
 float sunLeft(vec3 p,vec3 n,vec3 l){float s=1.,t=.0045;p+=n*.0035;for(int i=0;i<8;i++){s=min(s,1.-smoothstep(.30,.72,fld(p+l*t).r));t*=1.55;}return s;}
 float palmAO(vec3 p){float a=1.;for(int i=0;i<2;i++)a*=1.-uPalm[i].w*(1.-smoothstep(.030,.072,distance(p,uPalm[i].xyz)));return a;}\n`;
 const FIELD_VERT=s=>s.replace('#include <common>','#include <common>\nuniform vec3 uSunD;varying vec3 vGP,vGN,vGL;');
+/* the eye adapts to what is close: a little more sky light on gun and hands than the bright snow would allow */
+const HELD_FILL='reflectedLight.indirectDiffuse*=1.9;';
 const FIELD_AO='reflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=mix(gAO,1.,.15)*gAO;reflectedLight.directDiffuse*=mix(1.,gAO,.30);';
 /** The gun material: metal, plastic and rubber in one, with worn edges and dirt in the corners. f: field from solidField. held_: drawn with the first-person lens */
 function gunMat(f,held_,mark){const m=new T.MeshStandardMaterial({vertexColors:true});m.defines={...m.defines,SELFSH:'',...(f?{FIELD:''}:{}),...(held_?{VIEWMODEL:''}:{})};return patch(m,'gun'+(f?1:0)+(held_?1:0),s=>{Object.assign(s.uniforms,f||{});s.uniforms.uPalm=held_?PALM:PALM0;if(held_){s.uniforms.uMrk={value:mark.t};s.uniforms.uMk={value:mark.b}}
@@ -66,7 +68,7 @@ function gunMat(f,held_,mark){const m=new T.MeshStandardMaterial({vertexColors:t
 #endif
     diffuseColor.rgb=gc;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(vG.y+(nL.b-.5)*.34+(nM.g-.5)*.10+cav*.2,.34+.2*nM.g,wear),.06,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(vG.x*(1.-cav*.4),.95,wear);')
-   .replace('#include <normal_fragment_maps>','normal=normalize(normal+(nF.rgb-.5)*(.03+.30*vG.z)*(1.-wear*.6)*(1.-smoothstep(.6,2.5,length(vViewPosition)))+vec3(nM.r-.5,nM.g-.5,0.)*.03);').replace('#include <aomap_fragment>',FIELD_AO)})}
+   .replace('#include <normal_fragment_maps>','normal=normalize(normal+(nF.rgb-.5)*(.03+.30*vG.z)*(1.-wear*.6)*(1.-smoothstep(.6,2.5,length(vViewPosition)))+vec3(nM.r-.5,nM.g-.5,0.)*.03);').replace('#include <aomap_fragment>',FIELD_AO+(held_?HELD_FILL:''))})}
 /* where the palms touch the gun, in its own space: x,y,z and how dark the contact is */
 const PALM={value:[new T.Vector4(0,-9,0,0),new T.Vector4(0,-9,0,0)]},PALM0={value:[new T.Vector4(0,-9,0,0),new T.Vector4(0,-9,0,0)]};
 /** Lettering for the side of a gun. box: z, y, width and height in metres */

@@ -1,6 +1,7 @@
 // Proves the game can still be finished. Usage: npm run playtest -- [recruit|soldier|veteran] [path to another build]
 // Four bots play the whole campaign at the same time, each in its own browser. A fifth browser draws every mission with full graphics and looks for shader errors or a blank picture.
 // A sixth one checks that aiming and firing answer to mouse, keyboard and touch, and that a guard under the crosshair is hit.
+// A seventh one checks the story: every line has its voice, every piece of evidence can be reached and picked up, and the evidence decides the ending.
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,7 +14,7 @@ async function play([name, god]) {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = [];
     page.on('pageerror', e => errors.push(e.stack || String(e)));
-    await page.addInitScript('window.__bot=1');
+    await page.addInitScript('window.__bot=1' + (god ? ';window.__card=1' : '')); /* the first bot also sees the title cards */
     await page.goto(pathToFileURL(file).href);
     await page.waitForFunction(() => window.GAME, null, { timeout: 120000 });
     await page.evaluate(d => { window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = () => 0; GAME.G.diff = d }, diff);
@@ -59,7 +60,27 @@ async function aim() {
   } catch (e) { return { text: 'Aiming check could not run', errors: [e.stack || String(e)], ok: false }; }
   finally { await browser.close(); }
 }
-const all = await Promise.all([draw(), aim(), ...[['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(play)]);
+async function story() {
+  const html = readFileSync(file, 'utf8'), lines = JSON.parse(readFileSync(root + 'assets/voice/lines.json', 'utf8')), mute = Object.keys(lines).filter(k => (k.startsWith('g_') ? [0, 1, 2].map(i => `${k}_${i}`) : [k]).some(n => !html.includes(`a:voice/${n}.mp3`)));
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.on('pageerror', e => errors.push(e.stack || String(e)));
+    await page.addInitScript('window.__bot=1'); await page.goto(pathToFileURL(file).href); await page.waitForFunction(() => window.GAME, null, { timeout: 120000 });
+    const bad = await page.evaluate(() => {
+      window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = () => 0; const A = GAME, G = A.G, P = A.P, bad = [], step = n => { for (let i = 0; i < n; i++) A.step(1 / 30) }, begin = m => { A.startMission(m, true); for (const e of G.enemies) e.sense = () => { }; step(2) }, face = q => { const e = A.eye(); P.yaw = Math.atan2(e.x - q.x, e.z - q.z); P.pitch = Math.atan2(q.y - e.y, Math.hypot(q.x - e.x, q.z - e.z)); step(1) };
+      G.ev.clear(); for (const [id, m] of [['tags', 1], ['log', 1], ['folder', 1], ['letter', 1], ['book', 2], ['plan', 3]]) {
+        begin(m); if (id == 'folder') G.key = true; if (id == 'book') { A.openDoor('block'); A.openDoor('c3') } const v = A.EVID[id];
+        if (id == 'plan') { /* up the steps of the radar */P.pos.set(-17, 0, -66); P.yaw = Math.PI / 2; A.keys.KeyW = true; step(75); A.keys.KeyW = false; if (P.pos.y < 1) bad.push('the radar platform cannot be climbed') }
+        else { const path = A.findPath(P.pos.x, P.pos.z, v.p.x, v.p.z); if (!path) { bad.push(id + ' cannot be reached'); continue } const [x, z] = path.at(-1); P.pos.set(x, 0, z); step(3) }
+        face(v.p); face(v.p); if (G.it?.t != v.act) { bad.push(`${id}: the prompt says ${G.it?.t || 'nothing'}`); continue } const n = G.ev.size; A.keys.KeyE = true; step(25); A.keys.KeyE = false; step(1); if (G.ev.size != n + 1) bad.push(id + ' cannot be picked up'); if (document.getElementById('note').hidden) bad.push(id + ' shows no text') }
+      /* the last page, with three and with four pieces */const all = [...G.ev]; for (const [n, want] of [[3, /closed by noon/], [4, /Marsh’s office/]]) { begin(3); G.ev.clear(); all.slice(0, n).forEach(i => G.ev.add(i)); for (const o of A.objs) if (o.id != 'board') o.ok = true; G.heli = { st: 'wait', t: 0 }; P.pos.set(20, 0, -110.2); step(2); face({ x: 20, y: 1.4, z: -114 }); if (G.it?.t != 'Board') { bad.push('cannot board'); continue } G.it.f(); if (G.mode != 'end') bad.push('no last scene'); step(900); if (G.mode != 'win') bad.push('the last scene does not end'); if (!want.test(document.getElementById('winx').textContent)) bad.push(`wrong ending with ${n} pieces of evidence`) }
+      return bad });
+    if (mute.length) bad.push('no voice for ' + mute.join(', '));
+    return { text: 'Voices, evidence and endings: ' + (bad.length ? 'NO, ' + bad.join('; ') : 'yes'), errors, ok: !bad.length && !errors.length };
+  } catch (e) { return { text: 'Story check could not run', errors: [e.stack || String(e)], ok: false }; }
+  finally { await browser.close(); }
+}
+const all = await Promise.all([draw(), aim(), story(), ...[['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(play)]);
 const errors = [...new Set(all.flatMap(r => r.errors))]; for (const r of all) console.log(r.text);
 if (errors.length) console.log('PAGE ERRORS\n' + errors.join('\n'));
 const ok = all.every(r => r.ok) && !errors.length; console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1);
