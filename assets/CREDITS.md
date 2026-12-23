@@ -100,6 +100,10 @@ Characters `Military_Male_02`, `_03`, `_04` and `_05`, with national flags, unit
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Voices
+
+The dialogue in `assets/voice/lines.json` was written for this game. `tools/assets/voices.mjs` speaks it with the Kokoro-82M speech model (Apache License 2.0), https://huggingface.co/hexgrad/Kokoro-82M. The voices are synthetic; no actor was recorded or imitated. Only the finished mp3 files are in the game, not the model.
+
 ## Code libraries in the page
 
 - three.js r160 and its GLTFLoader, MIT, https://threejs.org
@@ -107,4 +111,4 @@ Characters `Military_Male_02`, `_03`, `_04` and `_05`, with national flags, unit
 
 ## Made for this game
 
-Guns, building layout, terrain, story and names are original.
+Guns, helicopter, airliner, building layout, terrain, story, dialogue and names are original. Sound effects are synthesised while the game runs.

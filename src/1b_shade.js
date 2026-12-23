@@ -3,8 +3,8 @@ const canvas=document.getElementById('view');
 const R3=new T.WebGLRenderer({canvas,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
 if(!R3.capabilities.isWebGL2)throw new Error('this browser has no WebGL 2');
 R3.autoClear=false;R3.toneMapping=T.NoToneMapping;R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
-/* LITE: phones, the playtest bot, or the Low setting. Chosen once at load because it decides texture sizes and plant counts */
-const GFX=store('gfx')||'auto',LITE=TOUCH||!!window.__lite||(window.__bot&&!window.__full)||GFX=='low';
+/* LITE: phones, the playtest bot, or the Low setting; High turns it off on a phone or tablet. Chosen once at load because it decides texture sizes and plant counts */
+const GFX=store('gfx')||'auto',LITE=!!window.__lite||(window.__bot&&!window.__full)||GFX=='low'||TOUCH&&GFX!='high';
 /** Values every material can read. Change .value and the whole scene follows. */
 const GU={uFogA:{value:new T.Color(.5,.5,.5)},uFogB:{value:new T.Color(.6,.5,.4)},uFogP:{value:new T.Vector4(.004,.02,0,0)},uSunD:{value:V3(0,1,0)},uNz:{value:null},uGr:{value:null},uTime:{value:0},
   uVolS:{value:null},uVolL:{value:null},uVolD:{value:null},uVolO:{value:V3(-92,0,-130)},uVolR:{value:V3(1/184,1/8,1/256)},uLamp:{value:1},uAmb:{value:1},uL0:{value:new T.Vector4(0,-99,0,0)},uL0k:{value:0},

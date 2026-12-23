@@ -1,0 +1,18 @@
+// Speaks every line in assets/voice/lines.json and stores it as a small mp3 next to it.
+// The speech model is Kokoro-82M (Apache-2.0). It is large, so its packages stay out of this project:
+//   mkdir ~/voice-tools && cd ~/voice-tools && npm init -y && npm i kokoro-js @breezystack/lamejs
+//   VOICE_TOOLS=~/voice-tools node tools/assets/voices.mjs            only lines that have no sound yet
+//   VOICE_TOOLS=~/voice-tools node tools/assets/voices.mjs m1_a g_    lines whose name starts like this, again
+import { createRequire } from 'node:module'; import { readFileSync, writeFileSync, existsSync } from 'node:fs'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { resolve } from 'node:path';
+const dir = resolve(process.env.VOICE_TOOLS || '.'), req = createRequire(dir + '/package.json');
+const { env } = req('@huggingface/transformers'); env.cacheDir = dir + '/cache'; const { KokoroTTS } = req('kokoro-js'), lame = await import(pathToFileURL(dir + '/node_modules/@breezystack/lamejs/dist/lamejs.js').href);
+const out = process.env.VOICE_OUT || fileURLToPath(new URL('../../assets/voice/', import.meta.url)), lines = JSON.parse(readFileSync(fileURLToPath(new URL('../../assets/voice/lines.json', import.meta.url))));
+/* who speaks with which voice, and how fast */
+const CAST = { Ward: [['am_michael', 1.02]], Marsh: [['bf_emma', 1.04]], Whitaker: [['am_puck', 1.02]], Royce: [['bm_george', .94]], Cole: [['af_bella', 1.10]], 'Flight 212': [['bm_fable', 1.02]], Guard: [['am_fenrir', 1.12], ['bm_lewis', 1.12], ['am_onyx', 1.12]] };
+const mp3 = (pcm, rate) => { const e = new lame.Mp3Encoder(1, rate, 40), s = Int16Array.from(pcm, v => Math.max(-32768, Math.min(32767, Math.round(v * 32767)))), o = []; for (let i = 0; i < s.length; i += 1152) { const b = e.encodeBuffer(s.subarray(i, i + 1152)); if (b.length) o.push(Buffer.from(b)) } const f = e.flush(); if (f.length) o.push(Buffer.from(f)); return Buffer.concat(o) };
+/* cuts the silence at both ends and brings every line to the same loudness */
+const tidy = (a, rate) => { const w = rate / 100 | 0, L = []; for (let i = 0; i + w <= a.length; i += w) { let s = 0; for (let k = i; k < i + w; k++) s += a[k] * a[k]; L.push(Math.sqrt(s / w)) } const top = Math.max(...L), on = L.map(v => v > top * .02), i0 = Math.max(0, on.indexOf(true) - 2), i1 = Math.min(L.length, on.lastIndexOf(true) + 9), b = a.slice(i0 * w, i1 * w), loud = L.filter(v => v > top * .1), rms = Math.sqrt(loud.reduce((s, v) => s + v * v, 0) / loud.length), g = .16 / rms, n = rate * .012 | 0; let peak = 0; for (let i = 0; i < b.length; i++) { const x = b[i] * g; b[i] = Math.tanh(x * 1.1) / 1.1; if (i < n) b[i] *= i / n; if (i > b.length - n) b[i] *= (b.length - i) / n; peak = Math.max(peak, Math.abs(b[i])) } return b };
+const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'fp32', device: 'cpu' }), pick = process.argv.slice(2); let n = 0, sec = 0, bytes = 0; const t0 = Date.now();
+for (const [id, [who, text, spoken]] of Object.entries(lines)) { if (pick.length && !pick.some(p => id.startsWith(p))) continue;
+  for (const [i, [voice, speed]] of CAST[who].entries()) { const f = `${out}/${id}${CAST[who].length > 1 ? '_' + i : ''}.mp3`; if (!pick.length && existsSync(f)) continue; const r = await tts.generate(spoken || text, { voice, speed }), a = tidy(Float32Array.from(r.audio), r.sampling_rate), b = mp3(a, r.sampling_rate); writeFileSync(f, b); n++; sec += a.length / r.sampling_rate; bytes += b.length } }
+console.log(`${n} files, ${sec.toFixed(0)} s of speech, ${(bytes / 1024).toFixed(0)} KB, made in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

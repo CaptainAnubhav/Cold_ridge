@@ -4,6 +4,7 @@ await loading('Briefing the guards',.24);
 const OUTFIT={
   guard:{body:['trooper','gunner'],uni:'#5a5e61',kit:'#33363a',hat:'#404447',boot:'#2a2622',mask:.5},
   sniper:{body:['trooper'],uni:'#a9aaa2',kit:'#7d7c70',hat:'#b4b4ac',boot:'#4a443a',mask:1},
+  royce:{body:['officer'],uni:'#1d2226',kit:'#16191c',hat:'#6e1f1a',boot:'#0f0d0b',mask:0,big:1.04},
   officer:{body:['officer'],uni:'#3b4038',kit:'#3b4038',hat:'#3b4038',boot:'#16130f',mask:0},
   heavy:{body:['gunner'],uni:'#2e3134',kit:'#1d1f21',hat:'#232527',boot:'#151413',mask:1,big:1.07},
   prisoner:{body:['sergeant'],uni:'#77765c',kit:'#77765c',hat:'#77765c',boot:'#4b4033',mask:0},
