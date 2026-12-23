@@ -1,13 +1,14 @@
-// Proves the game can still be finished. Usage: npm run playtest -- [recruit|soldier|veteran] [path to another build]
+// Proves the game can still be finished. Usage: npm run playtest -- [easy|normal|hard] [path to another build]
 // Four bots play the whole campaign at the same time, each in its own browser. A fifth browser draws every mission with full graphics and looks for shader errors or a blank picture.
 // A sixth one checks that aiming and firing answer to mouse, keyboard and touch, and that a guard under the crosshair is hit.
 // A seventh one checks the story: every line has its voice, every piece of evidence can be reached and picked up, and the evidence decides the ending.
+// Three more play each mission like a beginner, on the chosen difficulty: late reactions, rough aim, no cover, straight through the main gate. The game is too hard if they do not get through.
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-const root = fileURLToPath(new URL('..', import.meta.url)), diff = process.argv[2] || 'soldier', file = resolve(process.argv[3] || root + 'dist/Cold_Ridge.html');
-const bot = readFileSync(root + 'tools/bot.js', 'utf8'); mkdirSync(root + 'dist', { recursive: true });
+const root = fileURLToPath(new URL('..', import.meta.url)), diff = process.argv[2] || 'normal', file = resolve(process.argv[3] || root + 'dist/Cold_Ridge.html');
+const bot = readFileSync(root + 'tools/bot.js', 'utf8'), beginnerJs = readFileSync(root + 'tools/beginner.js', 'utf8'); mkdirSync(root + 'dist', { recursive: true });
 
 async function play([name, god]) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -68,6 +69,8 @@ async function story() {
     await page.addInitScript('window.__bot=1'); await page.goto(pathToFileURL(file).href); await page.waitForFunction(() => window.GAME, null, { timeout: 120000 });
     const bad = await page.evaluate(() => {
       window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = () => 0; const A = GAME, G = A.G, P = A.P, bad = [], step = n => { for (let i = 0; i < n; i++) A.step(1 / 30) }, begin = m => { A.startMission(m, true); for (const e of G.enemies) e.sense = () => { }; step(2) }, face = q => { const e = A.eye(); P.yaw = Math.atan2(e.x - q.x, e.z - q.z); P.pitch = Math.atan2(q.y - e.y, Math.hypot(q.x - e.x, q.z - e.z)); step(1) };
+      /* the main gate: under the barrier, over it, or through it once it is raised */for (const how of ['duck', 'jump', 'raise']) { begin(1); P.pos.set(0, 0, 71.5); P.yaw = 0; step(2); if (how == 'raise') { if (G.it?.t != 'Raise the barrier') bad.push('no prompt at the barrier'); A.keys.KeyE = true; step(20); A.keys.KeyE = false; step(40) } for (let i = 0; i < 260 && P.pos.z > 66; i++) { A.keys.KeyW = true; A.keys.KeyC = how == 'duck'; A.keys.Space = how == 'jump'; step(1) } for (const k in A.keys) A.keys[k] = false; if (P.pos.z > 66) bad.push(`cannot ${how} at the main gate`) }
+      /* a checkpoint brings back the place, the objectives, the fallen and full health */{ begin(1); P.pos.set(20, 0, 30); step(30); if (!A.objs[0].ok) bad.push('entering the base does not count'); const e = G.enemies.find(e => e.src >= 0), k = e.src, n = G.enemies.length; e.sense = () => { }; G.gone.add(k); A.saveCP(); G.mode = 'dead'; P.hp = 0; A.goCP(); step(1); if (G.mode != 'play' || P.hp < 100 || Math.hypot(P.pos.x - 20, P.pos.z - 30) > 1 || !A.objs[0].ok || A.objs[1].ok || G.enemies.length != n - 1) bad.push('the checkpoint does not work') }
       G.ev.clear(); for (const [id, m] of [['tags', 1], ['log', 1], ['folder', 1], ['letter', 1], ['book', 2], ['plan', 3]]) {
         begin(m); if (id == 'folder') G.key = true; if (id == 'book') { A.openDoor('block'); A.openDoor('c3') } const v = A.EVID[id];
         if (id == 'plan') { /* up the steps of the radar */P.pos.set(-17, 0, -66); P.yaw = Math.PI / 2; A.keys.KeyW = true; step(75); A.keys.KeyW = false; if (P.pos.y < 1) bad.push('the radar platform cannot be climbed') }
@@ -76,11 +79,22 @@ async function story() {
       /* the last page, with three and with four pieces */const all = [...G.ev]; for (const [n, want] of [[3, /closed by noon/], [4, /Marsh’s office/]]) { begin(3); G.ev.clear(); all.slice(0, n).forEach(i => G.ev.add(i)); for (const o of A.objs) if (o.id != 'board') o.ok = true; G.heli = { st: 'wait', t: 0 }; P.pos.set(20, 0, -110.2); step(2); face({ x: 20, y: 1.4, z: -114 }); if (G.it?.t != 'Board') { bad.push('cannot board'); continue } G.it.f(); if (G.mode != 'end') bad.push('no last scene'); step(900); if (G.mode != 'win') bad.push('the last scene does not end'); if (!want.test(document.getElementById('winx').textContent)) bad.push(`wrong ending with ${n} pieces of evidence`) }
       return bad });
     if (mute.length) bad.push('no voice for ' + mute.join(', '));
-    return { text: 'Voices, evidence and endings: ' + (bad.length ? 'NO, ' + bad.join('; ') : 'yes'), errors, ok: !bad.length && !errors.length };
+    return { text: 'Voices, evidence, endings, main gate and checkpoints: ' + (bad.length ? 'NO, ' + bad.join('; ') : 'yes'), errors, ok: !bad.length && !errors.length };
   } catch (e) { return { text: 'Story check could not run', errors: [e.stack || String(e)], ok: false }; }
   finally { await browser.close(); }
 }
-const all = await Promise.all([draw(), aim(), story(), ...[['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(play)]);
+async function beginner(mission) {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 640, height: 360 } }), errors = []; page.on('pageerror', e => errors.push(e.stack || String(e)));
+    await page.addInitScript('window.__bot=1'); await page.goto(pathToFileURL(file).href); await page.waitForFunction(() => window.GAME, null, { timeout: 120000 });
+    await page.evaluate(d => { window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = () => 0; GAME.G.diff = d; GAME.G.assist = 1 }, diff); await page.evaluate(beginnerJs);
+    const runs = await page.evaluate(m => [1, 2, 3].map(() => playBeginner(m)), mission), won = runs.filter(r => r.won).length, bad = runs.find(r => !r.won);
+    return { text: `A beginner in mission ${mission}: finished ${won} of 3, deaths ${runs.map(r => r.deaths).join(', ')}, lowest health ${runs.map(r => r.low).join(', ')}` + (bad ? `, one run ended at ${bad.at} with ${bad.left} left` : ''), errors, ok: won >= 2 || diff == 'hard' };
+  } catch (e) { return { text: `Beginner in mission ${mission}: could not run`, errors: [e.stack || String(e)], ok: false }; }
+  finally { await browser.close(); }
+}
+const all = await Promise.all([draw(), aim(), story(), ...[1, 2, 3].map(beginner), ...[['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(play)]);
 const errors = [...new Set(all.flatMap(r => r.errors))]; for (const r of all) console.log(r.text);
 if (errors.length) console.log('PAGE ERRORS\n' + errors.join('\n'));
 const ok = all.every(r => r.ok) && !errors.length; console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1);
