@@ -50,7 +50,23 @@ const cpx=$('comp').getContext('2d');function hud(dt){const p=P_,a=p.inv[p.cur];
 const SPOT=Array.from({length:10},()=>{const e=document.createElement('i');e.className='sp';$('hud').append(e);return e});
 function stepSpots(){let n=0;if(G.diff!='veteran')for(const e of G.enemies){if(e.dead||!(e.spot>G.time)||n>=SPOT.length)continue;const h=e.sol.joint(6);_a.set(h[0],h[1]+.42,h[2]).project(cam);if(_a.z>1||Math.abs(_a.x)>1.02||Math.abs(_a.y)>1.02)continue;const q=SPOT[n++];q.style.transform=`translate(${((_a.x*.5+.5)*innerWidth).toFixed(1)}px,${((.5-_a.y*.5)*innerHeight).toFixed(1)}px)`;q.style.opacity=Math.min(1,(e.spot-G.time)*.8)*(P_.cur=='longbow'&&P_.ads>.8?.5:.95)}for(;n<SPOT.length;n++)SPOT[n].style.opacity=0}
 /* main loop */
-let lastT=0,ft=16,qT=0,slowN=0;function frame(now){requestAnimationFrame(frame);const raw=(now-lastT)/1000;lastT=now;if(!(raw>0))return;const dt=Math.min(raw,.05);ft=lerp(ft,raw*1000,.05);qT+=raw;if(qT>1.2&&!window.__bot){qT=0;const lo=GFX=='high'?.9:.6;if(ft>18.5&&pr>lo){pr=Math.max(lo,pr*clamp(Math.sqrt(16.2/ft),.72,.94));resize();slowN++}else if(ft<13&&pr<prMax&&slowN<4){pr=Math.min(prMax,pr*1.08);resize()}if(ft>24&&pr<=.66&&GFX!='high'){/* still slow at low resolution: drop the costly effects one at a time */if(LOOK.ao)LOOK.ao=false;else if(LOOK.rays)LOOK.rays=false;else if(LS.castShadow)LS.castShadow=false}}step(dt);render()}
+/* ---- the picture follows the speed of the machine ----
+   Slow frames: a smaller picture, then without shading, sun shafts and sun shadows. Smooth for a while: one step back up. A step up that was too much is undone at once and the next try waits longer.
+   If two smaller pictures change nothing, the size comes back and the effects go. If that changes nothing either, the screen itself is slow (power saving) and everything stays on. */
+const AQ={n:0,s:0,t:0,sum:0,fx:0,lim:18.5,good:0,wait:4,up:false,ok:null,from:null,f0:0,k:0,why:false,log:[]},FX0=[LOOK.ao,LOOK.rays,LS.castShadow];
+function setQ(v,k){const q=AQ;if(v!=pr){pr=v;resize()}q.fx=k;LOOK.ao=FX0[0]&&k<1;LOOK.rays=FX0[1]&&k<2;LS.castShadow=FX0[2]&&k<3;q.t=-300;q.log.push(v.toFixed(2)+(k?'-'+k:''))}
+function adapt(raw){const q=AQ,ms=raw*1000;if(raw>.25){/* another tab, a dialog, loading: says nothing about the machine */q.n=q.s=q.sum=0;q.t=Math.min(q.t,0);return}
+  q.t+=ms;if(q.t<=0)return;q.n++;q.sum+=ms;if(ms>q.lim)q.s++;if(q.t<1200)return;
+  const f=q.sum/q.n,slow=q.s>q.n*.12,high=GFX=='high',fxs=!high&&FX0[2],top=high?prMax:Math.min(prMax,Math.sqrt(4.5e6/(innerWidth*innerHeight))),lo=Math.min(top,high?.9:.6);q.n=q.s=q.sum=q.t=0;
+  if(!slow){q.from=null;q.why=false;q.good++;if(f<17.5)q.lim=18.5;if(q.up&&q.good>2){q.up=false;q.wait=Math.max(4,q.wait>>1)}if(!q.up)q.ok=[pr,q.fx];
+    if(q.good>=q.wait&&(q.fx||pr<top*.99)){q.good=0;q.up=true;if(q.fx)setQ(pr,q.fx-1);else setQ(Math.min(top,pr*1.1),0)}return}
+  q.good=0;if(q.up){q.up=false;q.wait=Math.min(64,q.wait*2);setQ(...q.ok);return}
+  if(!q.from){q.from=[pr,q.fx];q.f0=f;q.k=0}else q.k++;
+  const all=()=>{setQ(...q.from);q.lim=f*1.12;q.from=null;q.why=false};
+  if(q.why){if(f>q.f0*.92)return all();/* the effects were the reason: they stay off */q.why=false;q.from=[pr,3];q.f0=f;q.k=0}
+  else if(q.k==2&&f>q.f0*.92){if(!fxs||q.from[1]==3)return all();q.why=true;setQ(q.from[0],3);return}
+  if(pr>lo+.001)setQ(Math.max(lo,pr*clamp(Math.sqrt(16.2/f),.72,.94)),q.fx);else if(fxs&&q.fx<3&&f>24)setQ(pr,q.fx+1)}
+let lastT=0;function frame(now){requestAnimationFrame(frame);const raw=(now-lastT)/1000;lastT=now;if(!(raw>0))return;if(!window.__bot)adapt(raw);step(Math.min(raw,.05));render()}
 function step(dt){const m=G.mode;if(m=='play'&&G.card>0){/* a title card is up: the world waits */stepCard(dt);stepVM(0);return}if(m!='pause')stepEnv(dt);if(m=='play'){G.time+=dt;const ax=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ay=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0),p=P_;/* arrow keys look around, for laptops without a mouse */p.kx=lerp(p.kx||0,ax,Math.min(1,dt*(ax?5:16)));p.ky=lerp(p.ky||0,ay,Math.min(1,dt*(ay?5:16)));if(Math.abs(p.kx)+Math.abs(p.ky)>.01)look(p.kx*dt*1050,p.ky*dt*620);
     if(noLock&&!TOUCH&&!G.map){/* the crosshair follows the cursor, and the view turns after it once it leaves the middle. With the sights up the view moves with the mouse instead */
       if(p.adsWant&&!p.nlA){/* bring what is under the crosshair to the middle */const d=aimDir();p.yaw=Math.atan2(-d.x,-d.z);p.pitch=Math.asin(clamp(d.y,-1,1));CUR.x=CUR.y=0}p.nlA=p.adsWant;
@@ -66,5 +82,5 @@ function step(dt){const m=G.mode;if(m=='play'&&G.card>0){/* a title card is up: 
   stepVM(m=='pause'?0:dt);stepLamps(dt,cam.position);stepSnow()}
 const now_=()=>performance.now();
 await loading('Checking the gear',.92);makeZones(SPAWN.filter(q=>q.e[1].length>1).map(q=>[...q.e[1],q.e[1][0]]));resize();toMenu();cam.updateMatrixWorld();if(!window.__bot||window.__full){/* the playtest bot never looks at the picture */aimSun();await R3.compileAsync(scene,cam);render()}await loading('Ready',1);$('load').hidden=true;requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(frame)});
-window.GAME={loadLog,Soldier,GUNPART,GUNGEO,GUNF,GUNS,gunMat,VM,HANDS,vcam,LOOK,env,GU,scene,T,G,P:P_,keys,step,render,startMission,findPath,eye,los,get objs(){return objs},V3,DOORS,W,cam,angDiff,shoot,reload,throwG,hitEnemies,press,lift,look,AIM,CUR,spreadNow,swap,setTime,COL,Enemy,talk,says,bark,EVID,openDoor,NAV,R3,interactions};
+window.GAME={loadLog,AQ,LS,adapt,get pr(){return pr},set pr(v){pr=v;resize()},Soldier,GUNPART,GUNGEO,GUNF,GUNS,gunMat,VM,HANDS,vcam,LOOK,env,GU,scene,T,G,P:P_,keys,step,render,startMission,findPath,eye,los,get objs(){return objs},V3,DOORS,W,cam,angDiff,shoot,reload,throwG,hitEnemies,press,lift,look,AIM,CUR,spreadNow,swap,setTime,COL,Enemy,talk,says,bark,EVID,openDoor,NAV,R3,interactions};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({m:G.mode=='play'||G.mode=='pause'?G.mission:0}));const boot=d=>{if(d&&d.m){startMission(d.m,true);pause()}};hot?.ready?hot.ready(boot):boot(hot?.data);
