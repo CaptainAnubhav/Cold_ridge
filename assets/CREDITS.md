@@ -112,3 +112,7 @@ The dialogue in `assets/voice/lines.json` was written for this game. `tools/asse
 ## Made for this game
 
 Guns, helicopter, airliner, building layout, terrain, story, dialogue and names are original. Sound effects are synthesised while the game runs.
+
+## Lettering (SIL Open Font License 1.1)
+
+The title is drawn by `tools/assets/logo.mjs` from the letter shapes of Barlow and Barlow Condensed, by Jeremy Tribby: https://github.com/jpt/barlow. The menus load the same fonts from Google Fonts.

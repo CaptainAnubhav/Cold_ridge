@@ -2,6 +2,7 @@
 // Four bots play the whole campaign at the same time, each in its own browser. A fifth browser draws every mission with full graphics and looks for shader errors or a blank picture.
 // A sixth one checks that aiming and firing answer to mouse, keyboard and touch, and that a guard under the crosshair is hit.
 // A seventh one checks the story: every line has its voice, every piece of evidence can be reached and picked up, and the evidence decides the ending.
+// Another one walks through the title screen with real clicks and keys: every page, starting, continuing, quitting.
 // Three more play each mission like a beginner, on the chosen difficulty: late reactions, rough aim, no cover, straight through the main gate. The game is too hard if they do not get through.
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -83,6 +84,23 @@ async function story() {
   } catch (e) { return { text: 'Story check could not run', errors: [e.stack || String(e)], ok: false }; }
   finally { await browser.close(); }
 }
+async function title() {
+  const args = ['--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])]; let browser; try { browser = await chromium.launch({ channel: 'chromium', args }) } catch { browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args }) }
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), errors = [], bad = [], ok = (name, good) => { if (!good) bad.push(name) };
+    const open = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.stack || String(e))); await p.goto(pathToFileURL(file).href); await p.waitForFunction(() => window.GAME && !document.body.classList.contains('loading'), null, { timeout: 120000 }); return p }, p = await open(), head = () => p.evaluate(() => document.getElementById('page').hidden ? '' : document.getElementById('paget').textContent);
+    ok('Continue without a checkpoint', !await p.locator('#m-cont').isVisible());
+    for (const [i, name] of ['Missions', 'Map of Zone Seven', 'Controls', 'Settings', 'Quit'].entries()) { await p.evaluate(() => document.activeElement.blur()); for (let k = 0; k < i + 2; k++) await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); ok(`the page ${name} does not open from the keyboard`, await head() == name); await p.keyboard.press('Escape'); ok(`Esc does not close ${name}`, await head() == '') }
+    await p.locator('#nav [data-page=map]').click(); ok('the map is blank', await p.evaluate(() => { const c = document.getElementById('photoc'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0, q = 0, n = 0; for (let i = 0; i < d.length; i += 388) { s += d[i]; q += d[i] ** 2; n++ } return Math.sqrt(q / n - (s / n) ** 2) > 10 })); await p.locator('.pin').nth(6).click(); ok('a pin does not mark its line', await p.locator('#places button.on b').textContent() == 'Radio station');
+    await p.locator('#nav [data-page=keys]').click(); ok('keys are missing on the page Controls', await p.locator('#keylist li').count() > 12);
+    await p.locator('#nav [data-page=quit]').click(); await p.locator('#quit-yes').click(); await p.locator('#bye-no').click({ timeout: 5000 }); ok('no way back from Quit', await p.locator('#m-start').isVisible());
+    await p.locator('#m-start').click(); await p.waitForFunction(() => GAME.G.mode == 'play', null, { timeout: 10000 }); await p.waitForTimeout(1300); await p.keyboard.press('KeyX'); await p.waitForFunction(() => !(GAME.G.card > 0), null, { timeout: 5000 });
+    await p.evaluate(() => { for (const e of GAME.G.enemies) e.sense = () => { }; GAME.P.pos.set(20, 0, 30) }); await p.waitForFunction(() => /"in"/.test(localStorage.getItem('coldridge.cp') || ''), null, { timeout: 10000 });
+    const q = await open(); ok('no Continue after a checkpoint', await q.locator('#m-cont').isVisible()); await q.locator('#m-start').click(); ok('New game throws a checkpoint away without asking', await q.evaluate(() => GAME.G.mode) == 'menu'); await q.locator('#m-cont').click(); ok('Continue does not go on from the checkpoint', await q.evaluate(() => GAME.G.mode == 'play' && GAME.objs[0].ok && Math.abs(GAME.P.pos.x - 20) < 2));
+    return { text: 'Title screen: ' + (bad.length ? 'NO, ' + bad.join('; ') : 'yes'), errors, ok: !bad.length && !errors.length };
+  } catch (e) { return { text: 'Title screen check could not run', errors: [e.stack || String(e)], ok: false }; }
+  finally { await browser.close(); }
+}
 async function beginner(mission) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
@@ -94,7 +112,7 @@ async function beginner(mission) {
   } catch (e) { return { text: `Beginner in mission ${mission}: could not run`, errors: [e.stack || String(e)], ok: false }; }
   finally { await browser.close(); }
 }
-const all = await Promise.all([draw(), aim(), story(), ...[1, 2, 3].map(beginner), ...[['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(play)]);
+const all = await Promise.all([draw(), aim(), story(), title(), ...[1, 2, 3].map(beginner), ...[['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(play)]);
 const errors = [...new Set(all.flatMap(r => r.errors))]; for (const r of all) console.log(r.text);
 if (errors.length) console.log('PAGE ERRORS\n' + errors.join('\n'));
 const ok = all.every(r => r.ok) && !errors.length; console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1);
