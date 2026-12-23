@@ -10,9 +10,8 @@ const OUTFIT={
   hero:{body:['trooper'],uni:'#6b6f50',kit:'#54573f',hat:'#646849',boot:'#4b4033',mask:0}};
 /** Where hands and shoulder touch each gun, in the gun's own space (muzzle towards -z). g grip, f front hand, b butt */
 const HOLD={kestrel:{g:[0,-.072,.112],f:[0,.004,-.25],b:[0,-.012,.362]},hammer:{g:[0,-.072,.112],f:[0,.004,-.24],b:[0,-.012,.362]},longbow:{g:[0,-.082,.15],f:[0,-.020,-.18],b:[0,-.030,.438]},wasp:{g:[0,-.066,.086]}};
-const Soldier=await(async()=>{
-/* bones, parents first: 0 root 1 pelvis 2-4 spine 5 neck 6 head, 7 collar 8 arm 9 forearm 10 hand 11 thigh 12 calf 13 foot 14 toe on the left (+x), 15-22 the same on the right */
-const PAR=[-1,0,1,2,3,4,5,5,7,8,9,2,11,12,13,5,15,16,17,2,19,20,21],NB=23,LIMB={al:[8,9,10],ar:[16,17,18],ll:[11,12,13],lr:[19,20,21]};
+/** Vector and rotation maths on plain arrays, and the solver that bends an arm or leg to reach a point. Shared by soldiers and the first-person hands. */
+const RIG3=(()=>{
 /* small vector and quaternion helpers on plain arrays */
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>mul(a,1/(len(a)||1)),mix3=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)];
 const qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]],qi=q=>[-q[0],-q[1],-q[2],q[3]];
@@ -23,10 +22,20 @@ const qn=q=>{const l=1/Math.hypot(q[0],q[1],q[2],q[3]);return[q[0]*l,q[1]*l,q[2]
 const turn=(a,b)=>{const d=dot3(a,b);if(d<-.9999)return qa(nrm(crs(a,Math.abs(a[0])<.8?[1,0,0]:[0,1,0])),Math.PI);const c=crs(a,b);return qn([c[0],c[1],c[2],1+d])};
 /** Rotation whose x axis is x and whose z axis is as close to z as possible. */
 const face=(x,z)=>{z=nrm(sub(z,mul(x,dot3(x,z))));const y=crs(z,x),m=[x,y,z],t=x[0]+y[1]+z[2];if(t>0){const s=Math.sqrt(t+1)*2;return[(y[2]-z[1])/s,(z[0]-x[2])/s,(x[1]-y[0])/s,s/4]}if(x[0]>y[1]&&x[0]>z[2]){const s=Math.sqrt(1+x[0]-y[1]-z[2])*2;return[s/4,(y[0]+x[1])/s,(z[0]+x[2])/s,(y[2]-z[1])/s]}if(y[1]>z[2]){const s=Math.sqrt(1+y[1]-x[0]-z[2])*2;return[(y[0]+x[1])/s,s/4,(z[1]+y[2])/s,(z[0]-x[2])/s]}const s=Math.sqrt(1+z[2]-x[0]-y[1])*2;void m;return[(z[0]+x[2])/s,(z[1]+y[2])/s,s/4,(x[1]-y[0])/s]};
+/* two bones reaching for a point t, bending towards pole. hq: wanted hand rotation */
+const reach=(W,X,L,F,t,pole,hq)=>{const[a,b,c]=L,S=X[a];let d=sub(t,S),l=len(d);const mx=(F.l1+F.l2)*.997;if(l>mx){d=mul(d,mx/l);l=mx}l=Math.max(l,.06);const e=mul(d,1/len(d)),x=(F.l1*F.l1-F.l2*F.l2+l*l)/(2*l),h=Math.sqrt(Math.max(F.l1*F.l1-x*x,0)),p=nrm(sub(pole,mul(e,dot3(pole,e)))),K=add(mul(e,x),mul(p,h)),u=nrm(K),f=nrm(sub(mul(e,l),K)),n=crs(p,e);
+  W[a]=qm(face(u,n),F.u);W[b]=qm(face(f,n),F.f);X[b]=add(S,K);X[c]=add(S,mul(e,l));if(hq){/* share the wrist twist with the forearm */const q=qm(hq,qi(qm(W[b],F.h))),w=q[3]<0?-1:1,tw=2*Math.atan2(dot3(q,f)*w,q[3]*w);W[b]=qm(qa(f,clamp(tw,-1.9,1.9)*.55),W[b]);W[c]=hq}};
+/* a limb's own frame: bone lengths and how its two bones sit relative to bone direction and hinge axis */
+const frame3=(W,X,[a,c,e],n)=>{const u=nrm(sub(X[c],X[a])),f=nrm(sub(X[e],X[c]));n=n||nrm(crs(u,f));return{l1:len(sub(X[c],X[a])),l2:len(sub(X[e],X[c])),u:qm(qi(face(u,n)),W[a]),f:qm(qi(face(f,n)),W[c]),h:qm(qi(W[c]),W[e])}};
+return{add,sub,mul,dot3,crs,len,nrm,mix3,qm,qi,qv,qa,RX,RY,RZ,qn,ql,turn,face,reach,frame3}})();
+const Soldier=await(async()=>{
+/* bones, parents first: 0 root 1 pelvis 2-4 spine 5 neck 6 head, 7 collar 8 arm 9 forearm 10 hand 11 thigh 12 calf 13 foot 14 toe on the left (+x), 15-22 the same on the right */
+const PAR=[-1,0,1,2,3,4,5,5,7,8,9,2,11,12,13,5,15,16,17,2,19,20,21],NB=23,LIMB={al:[8,9,10],ar:[16,17,18],ll:[11,12,13],lr:[19,20,21]};
+const{add,sub,mul,dot3,crs,len,nrm,mix3,qm,qi,qv,qa,RX,RY,RZ,qn,ql,turn,face,reach,frame3}=RIG3;
 /* ---- models ---- */
 modelTex=LITE?1024:0;const MODEL={};await Promise.all([...new Set(Object.values(OUTFIT).flatMap(o=>o.body))].map(async n=>{const s=(await loadModel(`people/${n}.glb`)).scene;s.updateMatrixWorld(true);let sk;s.traverse(m=>{if(m.isSkinnedMesh&&m.name.startsWith('lod0'))sk=m});
   const b=sk.skeleton.bones,off=b.map(q=>q.position.toArray()),lq=b.map(q=>q.quaternion.toArray()),W=[],X=[];for(let i=0;i<NB;i++){const p=PAR[i];W[i]=p<0?lq[i]:qm(W[p],lq[i]);X[i]=p<0?off[i]:add(X[p],qv(W[p],off[i]))}
-  /* each limb: lengths, and how its two bones sit relative to a frame made of bone direction and hinge axis */const F={};for(const k in LIMB){const[a,c,e]=LIMB[k],u=nrm(sub(X[c],X[a])),f=nrm(sub(X[e],X[c])),n=k[0]=='a'?nrm(crs(u,f)):[1,0,0];F[k]={l1:len(sub(X[c],X[a])),l2:len(sub(X[e],X[c])),u:qm(qi(face(u,n)),W[a]),f:qm(qi(face(f,n)),W[c]),h:lq[e]}}
+  const F={};for(const k in LIMB)F[k]=frame3(W,X,LIMB[k],k[0]=='l'?[1,0,0]:null);
   const mat=sk.material,D=b[0].matrixWorld.clone().multiply(sk.skeleton.boneInverses[0]);MODEL[n]={scene:s,off,lq,W,X,F,D,map:mat.map,nor:mat.normalMap}}));modelTex=LITE?1024:0;
 /* one material per outfit: dyes the cloth, keeps the printed pattern as light and dark, can pull a balaclava over the face */
 const CLOTHES={};function clothes(body,kind,mask){const k=body+kind+mask;if(CLOTHES[k])return CLOTHES[k];const o=OUTFIT[kind],M=MODEL[body],c=v=>({value:new T.Color(v)}),kit=body=='trooper'||body=='gunner',m=new T.MeshStandardMaterial({map:M.map,normalMap:M.nor,roughness:1,metalness:0});M.map.anisotropy=M.nor.anisotropy=4;
@@ -45,9 +54,6 @@ const pose=(c,p,swing)=>{let x=swing?(1-Math.abs(((p%1+1)%1)*2-1))*(c.n-1):(((p+
 const blend=(A,B,k)=>k<=.001?A:k>=.999?B:{q:A.q.map((a,i)=>ql(a,B.q[i],k)),h:lerp(A.h,B.h,k)};
 /* line the walks up so that 0 is always the left foot reaching forward */
 const GAIT=['stroll','walk','walkfast','jog','run'].map(k=>CLIP[k]);for(const c of[...GAIT,CLIP.hurt]){const M=MODEL.trooper;let best=-9;for(let i=0;i<c.n;i++){const W=[],X=[];for(const b of[0,1,2,11,12,13,19,20,21]){const p=PAR[b];W[b]=p<0?c.f[i][b]:qm(W[p],c.f[i][b]);X[b]=p<0?[0,0,0]:add(X[p],qv(W[p],M.off[b]))}const z=X[13][2]-X[21][2];if(z>best){best=z;c.at=i/c.n}}}
-/* two bones reaching for a point t, bending towards pole. hq: wanted hand rotation */
-const reach=(W,X,L,F,t,pole,hq)=>{const[a,b,c]=L,S=X[a];let d=sub(t,S),l=len(d);const mx=(F.l1+F.l2)*.997;if(l>mx){d=mul(d,mx/l);l=mx}l=Math.max(l,.06);const e=mul(d,1/len(d)),x=(F.l1*F.l1-F.l2*F.l2+l*l)/(2*l),h=Math.sqrt(Math.max(F.l1*F.l1-x*x,0)),p=nrm(sub(pole,mul(e,dot3(pole,e)))),K=add(mul(e,x),mul(p,h)),u=nrm(K),f=nrm(sub(mul(e,l),K)),n=crs(p,e);
-  W[a]=qm(face(u,n),F.u);W[b]=qm(face(f,n),F.f);X[b]=add(S,K);X[c]=add(S,mul(e,l));if(hq){/* share the wrist twist with the forearm */const q=qm(hq,qi(qm(W[b],F.h))),w=q[3]<0?-1:1,tw=2*Math.atan2(dot3(q,f)*w,q[3]*w);W[b]=qm(qa(f,clamp(tw,-1.9,1.9)*.55),W[b]);W[c]=hq}};
 /* hands: finger direction and palm direction in the rest pose, then on a gun whose muzzle points to +z */
 const HA={l:{f:nrm([.058,-.069,.030]),n:nrm([-.776,-.629,.054])},r:{f:nrm([-.058,-.069,.030]),n:nrm([.776,-.629,.054])}},handOn=(s,f,n)=>{f=nrm(f);n=nrm(sub(n,mul(f,dot3(f,n))));const q=qm(qm(face(f,n),qi(face(HA[s].f,HA[s].n))),MODEL.trooper.W[s=='l'?10:18]);return{q,o:add(mul(f,.084),mul(n,.034))}};
 const GRIP={r:handOn('r',[.10,-.22,.97],[1,.06,0]),lf:handOn('l',[-.72,-.24,.65],[-.30,.95,0]),lp:handOn('l',[-.12,-.20,.97],[-1,0,-.1])};
@@ -94,6 +100,8 @@ return class Soldier{
     this.W=W;this.X=X;this.write()}
   /** Hands the finished pose to the bones. */
   write(){const W=this.W,X=this.X,B=this.bones;for(let i=0;i<NB;i++){const p=PAR[i],b=B[i];if(p<0){b.quaternion.set(...W[0]);b.position.set(...X[0])}else{const q=qi(W[p]);b.quaternion.set(...qm(q,W[i]));b.position.set(...qv(q,sub(X[i],X[p])))}}}
+  /** Where a joint is in the world, as [x,y,z]. */
+  joint(i){const r=this.root,a=r.rotation.y,c=Math.cos(a),s=Math.sin(a),p=this.X[i],k=this.size,o=r.position;return[o.x+(p[0]*c+p[2]*s)*k,o.y+p[1]*k,o.z+(p[2]*c-p[0]*s)*k]}
   /** A bullet that does not kill: the body jerks away from it. dir is a world direction. */
   hurt(dir){const a=Math.atan2(dir.x,dir.z)-this.root.rotation.y;this.flin[0]=clamp(this.flin[0]+Math.cos(a)*.34,-.5,.5);this.flin[1]=clamp(this.flin[1]-Math.sin(a)*.34,-.5,.5);this.kick=1}
   /** Turns the body into a ragdoll. dir: world direction of the blow, head: hit in the head, force: 1 for a bullet, more for explosions. */

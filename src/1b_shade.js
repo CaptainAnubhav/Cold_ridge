@@ -6,7 +6,7 @@ R3.autoClear=false;R3.toneMapping=T.NoToneMapping;R3.shadowMap.enabled=true;R3.s
 /* LITE: phones, the playtest bot, or the Low setting. Chosen once at load because it decides texture sizes and plant counts */
 const GFX=store('gfx')||'auto',LITE=TOUCH||!!window.__lite||(window.__bot&&!window.__full)||GFX=='low';
 /** Values every material can read. Change .value and the whole scene follows. */
-const GU={uFogA:{value:new T.Color(.5,.5,.5)},uFogB:{value:new T.Color(.6,.5,.4)},uFogP:{value:new T.Vector4(.004,.02,0,0)},uSunD:{value:V3(0,1,0)},uNz:{value:null},uTime:{value:0},
+const GU={uFogA:{value:new T.Color(.5,.5,.5)},uFogB:{value:new T.Color(.6,.5,.4)},uFogP:{value:new T.Vector4(.004,.02,0,0)},uSunD:{value:V3(0,1,0)},uNz:{value:null},uGr:{value:null},uTime:{value:0},
   uVolS:{value:null},uVolL:{value:null},uVolD:{value:null},uVolO:{value:V3(-92,0,-130)},uVolR:{value:V3(1/184,1/8,1/256)},uLamp:{value:1},uAmb:{value:1},uL0:{value:new T.Vector4(0,-99,0,0)},uL0k:{value:0},
   uVMP:{value:new T.Matrix4()},uSnow:{value:.5},uWet:{value:.4},uWind:{value:V3(1,0,.4)}};
 T.Material.prototype.onBeforeCompile=function(s){Object.assign(s.uniforms,GU)};
@@ -53,6 +53,9 @@ vec4 vS=volS(wPos+wNg*(.55+.45*max(wNg.y,0.)));vec3 vq=(wPos+wNg*.42-uVolO)*uVol
 float gSky=vS.a;vec4 vL=texture(uVolL,vq);vec3 vD=texture(uVolD,vq).xyz*2.-1.;float gLk=mix(1.,uLamp,vL.a);\n`+a.slice(0,i)
 +`#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
 getDirectionalLightInfo(directionalLights[0],directLight);
+#ifdef SELFSH
+directLight.color*=gSelf;
+#endif
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 if(receiveShadow){vec2 se=abs(vDirectionalShadowCoord[0].xy-.5);float sk=smoothstep(.43,.49,max(se.x,se.y)),sh=1.;
 if(sk<1.)sh=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
@@ -86,6 +89,8 @@ radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*uAmb
 #endif`;
 /* ---- shared noise picture ---- */
 GU.uNz.value=(()=>{const d=new Uint8Array(NS*NS*4);for(let y=0;y<NS;y++)for(let x=0;x<NS;x++){const i=y*NS+x;d[i*4]=NZ[i]*255;d[i*4+1]=NZ[((y+71)&255)*NS+((x*3+13)&255)]*255;d[i*4+2]=NZ[((y*5+9)&255)*NS+((x*5+101)&255)]*255;d[i*4+3]=255}const t=new T.DataTexture(d,NS,NS);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
+/* fine grain with four unrelated channels, for plastic, metal and cloth seen up close */
+GU.uGr.value=(()=>{const n=128,d=new Uint8Array(n*n*4);for(let c=0;c<4;c++){const a=new Float32Array(n*n).map(rnd),at=(x,y)=>a[(y&127)*n+(x&127)];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=.30*at(x,y)+.16*(at(x+1,y)+at(x-1,y)+at(x,y+1)+at(x,y-1))+.015*(at(x+1,y+1)+at(x-1,y-1)+at(x+1,y-1)+at(x-1,y+1));d[(y*n+x)*4+c]=255*clamp(.5+(v-.5)*1.9,0,1)}}const t=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
 /* ---- photo-scanned surfaces, all in two texture arrays so one material can draw the whole base ---- */
 const SURFACE_NAMES=['concrete','slab','metal','brick','wood','asphalt','floor','plaster','paint','grass','forest','mud','gravel','snow','rock','cloth','bark'],LAYER=Object.fromEntries(SURFACE_NAMES.map((n,i)=>[n,i]));
 await loading('Reading surfaces',.05);

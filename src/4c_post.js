@@ -1,5 +1,5 @@
 /* ---------- picture finishing: contact shadows, glow, sun shafts, exposure, film look ---------- */
-let prMax=Math.min(devicePixelRatio||1,LITE?1:1.5),pr=prMax;
+let prMax=Math.min(devicePixelRatio||1,LITE?1:1.5),pr=Math.min(prMax,Math.sqrt(2.7e6/Math.max(1,innerWidth*innerHeight)));/* starts at a size most machines can draw 60 times a second */
 const HF=T.HalfFloatType,mkRT=(o={})=>new T.WebGLRenderTarget(4,4,{type:HF,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false,...o});
 const RT={main:mkRT({depthBuffer:true,samples:window.__bot&&!window.__full?0:4}),ao:mkRT({type:T.UnsignedByteType}),ao2:mkRT({type:T.UnsignedByteType}),ray:mkRT(),dn:[],ex:[mkRT({minFilter:T.NearestFilter,magFilter:T.NearestFilter}),mkRT({minFilter:T.NearestFilter,magFilter:T.NearestFilter})]};
 RT.main.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType);for(let i=0;i<(LITE?4:6);i++)RT.dn.push(mkRT());RT.up=RT.dn.slice(0,-1).map(()=>mkRT());
