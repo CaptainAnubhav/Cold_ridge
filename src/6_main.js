@@ -64,5 +64,5 @@ function step(dt){const m=G.mode;if(m!='pause')stepEnv(dt);if(m=='play'){G.time+
   stepVM(m=='pause'?0:dt);stepLamps(dt,cam.position);stepSnow()}
 const now_=()=>performance.now();
 await loading('Checking the gear',.92);makeZones(SPAWN.filter(q=>q.e[1].length>1).map(q=>[...q.e[1],q.e[1][0]]));resize();toMenu();cam.updateMatrixWorld();if(!window.__bot||window.__full){/* the playtest bot never looks at the picture */aimSun();await R3.compileAsync(scene,cam);render()}await loading('Ready',1);$('load').hidden=true;requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(frame)});
-window.GAME={loadLog,LOOK,env,GU,scene,T,G,P:P_,keys,step,render,startMission,findPath,eye,los,get objs(){return objs},V3,DOORS,W,cam,angDiff,shoot,reload,swap,setTime,COL,Enemy,say,NAV,R3,interactions};
+window.GAME={loadLog,Soldier,CLOSE:null,LOOK,env,GU,scene,T,G,P:P_,keys,step,render,startMission,findPath,eye,los,get objs(){return objs},V3,DOORS,W,cam,angDiff,shoot,reload,swap,setTime,COL,Enemy,say,NAV,R3,interactions};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({m:G.mode=='play'||G.mode=='pause'?G.mission:0}));const boot=d=>{if(d&&d.m){startMission(d.m);pause()}};hot?.ready?hot.ready(boot):boot(hot?.data);
