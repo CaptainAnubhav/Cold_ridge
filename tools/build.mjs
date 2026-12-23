@@ -1,16 +1,38 @@
-// Joins src/ and three.js into one playable file: dist/Cold_Ridge.html
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+// Joins src/, three.js and everything in assets/ into one playable file: dist/Cold_Ridge.html
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = p => readFileSync(root + p, 'utf8');
+
+/** three.js plus the add-ons the game uses, as one plain script. Bundled once per process. */
+let lib;
+const bundleLib = () => lib ??= buildSync({
+  stdin: { resolveDir: root, contents: `
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+    import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+    import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
+    window.THREE = THREE; window.LIB = { GLTFLoader, MeshoptDecoder, cloneRig };` },
+  bundle: true, minify: true, format: 'iife', legalComments: 'none', write: false,
+}).outputFiles[0].text.replaceAll('</script', '<\\/script');
+
+/** Files in assets/ that the game reads. Each becomes a text block in the page, so it still runs from one file with no server. */
+export function assetList() {
+  const out = [];
+  for (const d of readdirSync(root + 'assets', { withFileTypes: true })) if (d.isDirectory())
+    for (const f of readdirSync(root + 'assets/' + d.name)) if (/\.(webp|glb|json|m4a|mp3)$/.test(f)) out.push(d.name + '/' + f);
+  return out.sort();
+}
+
 export function build() {
-  const lib = read('node_modules/three/build/three.min.js').replaceAll('</script', '<\\/script');
   const code = readdirSync(root + 'src').filter(f => f.endsWith('.js')).sort().map(f => read('src/' + f)).join('\n');
-  const html = read('src/head.html')
-    + '<script>/* three.js r160, MIT licence, https://threejs.org */\n' + lib + '\n</script>\n'
-    + '<script>\n{\n' + code + '\n}\n</script>\n</body></html>\n';
+  const pack = existsSync(root + 'assets') ? assetList().map(f => `<script type="text/plain" id="a:${f}">${readFileSync(root + 'assets/' + f).toString('base64')}</script>`).join('\n') : '';
+  const html = read('src/head.html') + pack
+    + '\n<script>/* three.js r160 and its GLTFLoader, MIT licence, https://threejs.org. meshoptimizer decoder, MIT licence, (c) Arseny Kapoulkine */\n' + bundleLib() + '\n</script>\n'
+    + '<script>\n(async()=>{\n' + code + '\n})().catch(e=>{window.bootFailed?.(e);throw e});\n</script>\n</body></html>\n';
   mkdirSync(root + 'dist', { recursive: true });
   writeFileSync(root + 'dist/Cold_Ridge.html', html);
   return html;
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) console.log('Built dist/Cold_Ridge.html,', Math.round(build().length / 1024), 'KB');
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) console.log('Built dist/Cold_Ridge.html,', (build().length / 1048576).toFixed(1), 'MB');

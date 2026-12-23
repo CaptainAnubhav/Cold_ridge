@@ -13,7 +13,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focu
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <canvas id="view"></canvas>
-<div id="load" style="position:fixed;inset:0;display:grid;place-items:center;background:var(--pine);font:600 26px 'Barlow Condensed',sans-serif;z-index:9">Building the base…</div>
+<div id="load" style="position:fixed;inset:0;display:grid;place-content:center;gap:12px;background:var(--pine);font:600 24px 'Barlow Condensed','Arial Narrow',sans-serif;z-index:9;text-align:center"><span id="loadt">Loading</span><i style="display:block;width:min(320px,70vw);height:4px;background:#ffffff1f"><b id="loadb" style="display:block;height:100%;width:0;background:var(--red);transition:width .2s"></b></i></div>
 <style>
 .pan{position:fixed;inset:0;overflow:auto;z-index:5;touch-action:auto}
 #menu{background:linear-gradient(90deg,#0d120fe8 0,#0d120fb8 34%,#0d120f00 62%);padding:clamp(18px,4vh,48px) clamp(18px,4vw,64px);display:flex;flex-direction:column;gap:14px;justify-content:center}
