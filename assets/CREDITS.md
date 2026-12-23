@@ -10,14 +10,14 @@ Licence: https://polyhaven.com/license
 
 | In the game | Source | Made by |
 |---|---|---|
-| concrete | https://polyhaven.com/a/dirty_concrete | Rob Tuytel |
-| slab | https://polyhaven.com/a/concrete_floor_02 | Rob Tuytel |
+| concrete | https://polyhaven.com/a/concrete_wall_008 | Dario Barresi, Charlotte Baglioni |
+| slab | https://polyhaven.com/a/grey_plaster_02 | Rob Tuytel |
 | metal | https://polyhaven.com/a/worn_corrugated_iron | Jenelle van Heerden, Dimitrios Savva |
 | brick | https://polyhaven.com/a/factory_brick | Rob Tuytel |
 | wood | https://polyhaven.com/a/weathered_brown_planks | Dimitrios Savva, Rico Cilliers |
 | asphalt | https://polyhaven.com/a/asphalt_02 | Rob Tuytel |
 | floor | https://polyhaven.com/a/concrete_floor_worn_001 | Dimitrios Savva, Rico Cilliers |
-| plaster | https://polyhaven.com/a/worn_plaster_wall | Dimitrios Savva |
+| plaster | https://polyhaven.com/a/white_plaster_02 | Rob Tuytel |
 | paint | https://polyhaven.com/a/green_metal_rust | Rob Tuytel |
 | grass | https://polyhaven.com/a/withered_grass | Charlotte Baglioni |
 | forest | https://polyhaven.com/a/forrest_ground_01 | Rob Tuytel |
@@ -79,6 +79,10 @@ Licence: https://polyhaven.com/license
 |---|---|---|
 | fir | https://polyhaven.com/a/fir_sapling | Rob Tuytel, Rico Cilliers |
 | grass | https://polyhaven.com/a/grass_medium_02 | Rico Cilliers |
+
+## Mountains (public domain)
+
+The skyline is a real valley near Darrington, Washington, turned and scaled. Heights: United States 3DEP terrain data courtesy of the U.S. Geological Survey, read from the public Terrain Tiles data set (https://registry.opendata.aws/terrain-tiles/), originally built by Mapzen.
 
 ## Microsoft Rocketbox (MIT)
 

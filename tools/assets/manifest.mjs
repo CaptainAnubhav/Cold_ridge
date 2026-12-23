@@ -3,14 +3,14 @@
 
 /** Photo-scanned surfaces. key = material name in the game, id = Poly Haven texture, size = colour/normal pixels. */
 export const SURFACES = {
-  concrete: { id: 'dirty_concrete', size: 1024 },
-  slab: { id: 'concrete_floor_02', size: 1024 },
+  concrete: { id: 'concrete_wall_008', size: 1024 },
+  slab: { id: 'grey_plaster_02', size: 1024 },
   metal: { id: 'worn_corrugated_iron', size: 1024 },
   brick: { id: 'factory_brick', size: 1024 },
   wood: { id: 'weathered_brown_planks', size: 1024 },
   asphalt: { id: 'asphalt_02', size: 1024, q: 60 },
   floor: { id: 'concrete_floor_worn_001', size: 1024 },
-  plaster: { id: 'worn_plaster_wall', size: 1024 },
+  plaster: { id: 'white_plaster_02', size: 1024 },
   paint: { id: 'green_metal_rust', size: 1024 },
   grass: { id: 'withered_grass', size: 1024, q: 60 },
   forest: { id: 'forrest_ground_01', size: 1024, q: 60 },
@@ -24,6 +24,9 @@ export const SURFACES = {
 
 /** Real skies. The sun or moon position is read from the picture itself. */
 export const SKIES = { dusk: 'belfast_sunset_puresky', night: 'qwantani_moonrise_puresky', dawn: 'kloppenheim_06_puresky' };
+
+/** Real mountains for the skyline: one valley from the public elevation tiles. span = metres across, turn = degrees added so the valley lies along sunset and sunrise. */
+export const LAND = { lat: 48.2718, lon: -121.3969, zoom: 12, span: 22000, size: 768, turn: 132 };
 
 /** Scanned props. tris = triangle budget after simplifying, tex = texture pixels, only = keep just the matching parts. */
 export const PROPS = {
