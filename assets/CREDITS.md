@@ -27,7 +27,7 @@ Licence: https://polyhaven.com/license
 | rock | https://polyhaven.com/a/rock_face_03 | Dario Barresi, Rico Cilliers |
 | cloth | https://polyhaven.com/a/rough_linen | colormass, Rico Cilliers |
 | bark | https://polyhaven.com/a/pine_bark | Dimitrios Savva |
-| table (opening scene) | https://polyhaven.com/a/wood_table_worn | Dimitrios Savva, Rico Cilliers |
+| table (opening film) | https://polyhaven.com/a/wood_table_worn | Dimitrios Savva, Rico Cilliers |
 
 ### Skies
 
@@ -73,10 +73,40 @@ Licence: https://polyhaven.com/license
 | stump | https://polyhaven.com/a/tree_stump_01 | Rob Tuytel |
 | log | https://polyhaven.com/a/dead_tree_trunk | Rob Tuytel |
 | tv | https://polyhaven.com/a/television_02 | Benny Weimer |
-| lamp (opening scene) | https://polyhaven.com/a/hanging_industrial_lamp | Kuutti Siitonen |
-| chair (opening scene) | https://polyhaven.com/a/SchoolChair_01 | Ethan Place |
-| recorder (opening scene), lettering painted out | https://polyhaven.com/a/cassette_player | Oday Abuzaeed |
-| thermos (opening scene), lettering pressed flat | https://polyhaven.com/a/plastic_thermos | PierreB3D |
+| lamp (opening film) | https://polyhaven.com/a/hanging_industrial_lamp | Kuutti Siitonen |
+| chair (opening film) | https://polyhaven.com/a/SchoolChair_01 | Ethan Place |
+| recorder (opening film), lettering painted out | https://polyhaven.com/a/cassette_player | Oday Abuzaeed |
+| thermos (opening film), lettering pressed flat | https://polyhaven.com/a/plastic_thermos | PierreB3D |
+| nightstand (opening film) | https://polyhaven.com/a/painted_wooden_nightstand | Kirill Sannikov |
+| alarm (opening film) | https://polyhaven.com/a/alarm_clock_01 | Yann Kervran, James Ray Cock |
+| pipelamp (opening film) | https://polyhaven.com/a/industrial_pipe_lamp | Mateusz Sadek |
+| frame (opening film) | https://polyhaven.com/a/standing_picture_frame_01 | James Ray Cock |
+| stove (opening film) | https://polyhaven.com/a/electric_stove | Kuutti Siitonen |
+| pan (opening film) | https://polyhaven.com/a/brass_pan_01 | Rico Cilliers |
+| pot (opening film) | https://polyhaven.com/a/pot_enamel_01 | Kuutti Siitonen |
+| cupboard (opening film) | https://polyhaven.com/a/painted_wooden_cabinet | Kirill Sannikov |
+| kettle (opening film) | https://polyhaven.com/a/vintage_electric_kettle | SV Garip |
+| board (opening film) | https://polyhaven.com/a/wooden_cutting_board | Kuutti Siitonen |
+| croissant (opening film) | https://polyhaven.com/a/croissant | Greg Zaal, Dario Barresi |
+| boombox (opening film) | https://polyhaven.com/a/boombox | Thomas Paul Mouilleron |
+| broom (opening film) | https://polyhaven.com/a/wooden_broom | Balen |
+| toolcart (opening film) | https://polyhaven.com/a/tool_cart | Savva Zakharov |
+| toolchest (opening film) | https://polyhaven.com/a/metal_tool_chest | Yann Kervran, John Hutcheson |
+| drillpress (opening film) | https://polyhaven.com/a/drill_press_01 | Viktor |
+| vice (opening film) | https://polyhaven.com/a/bench_vice_01 | Yann Kervran, Antanas Kep |
+| ladder (opening film) | https://polyhaven.com/a/wooden_ladder | Miroslav Turura |
+| rack (opening film) | https://polyhaven.com/a/worn_metal_rack | Luca B |
+| bucket (opening film) | https://polyhaven.com/a/wooden_bucket_01 | James Ray Cock |
+| shutter (opening film) | https://polyhaven.com/a/rollershutter_door | MP |
+| armchair (opening film) | https://polyhaven.com/a/modern_arm_chair_01 | Vibrant Nordic |
+| sidetable (opening film) | https://polyhaven.com/a/side_table_01 | James Ray Cock |
+| bookshelf (opening film) | https://polyhaven.com/a/wooden_bookshelf_worn | Ulan Cabanilla |
+| heater (opening film) | https://polyhaven.com/a/scandinavian_masonry_heater | Kuutti Siitonen |
+| painting (opening film) | https://polyhaven.com/a/fancy_picture_frame_01 | Rob Tuytel, Rico Cilliers |
+| ukulele (opening film) | https://polyhaven.com/a/Ukulele_01 | Joseph Burgan |
+| streetlamp (opening film) | https://polyhaven.com/a/street_lamp_01 | Josh Dean |
+| manhole (opening film) | https://polyhaven.com/a/water_manhole_cover | Raunox |
+| trashcan (opening film) | https://polyhaven.com/a/metal_trash_can | GurJas Studios |
 
 ### Plants (rendered to flat pictures)
 
@@ -93,7 +123,9 @@ The skyline is a real valley near Darrington, Washington, turned and scaled. Hei
 
 Soldier bodies, arms and motion capture. https://github.com/microsoft/Microsoft-Rocketbox
 
-Characters `Military_Male_02`, `_03`, `_04` and `_05`, `Pilot_Female_01` (Major Marsh in the opening scene) and `Military_Female_02` (only in the photo on the newspaper), with national flags, unit patches and name tapes painted out. The face shapes that Marsh and Ward speak with come from the same library. Motion clips listed in `tools/assets/manifest.mjs`.
+Characters `Military_Male_02`, `_03`, `_04` and `_05`, and `Military_Female_02` (only in the photo on the newspaper), with national flags, unit patches and name tapes painted out.
+
+The people of the opening film are put together from several characters and dyed. Jack Ward: the head of `Male_Adult_08` with a beard drawn for this game, in the clothes of `Male_Adult_07`, `_08` and `_09`, `Police_Male_02` (lettering painted out) and `Military_Male_04`. Evelyn Marsh: the head of `Business_Female_04` in the clothes of `Security_Female_01` (lettering painted out). They do not show any real person. The face shapes that they speak with come from the same library. Motion clips listed in `tools/assets/manifest.mjs`.
 
 > MIT License
 >
@@ -104,6 +136,10 @@ Characters `Military_Male_02`, `_03`, `_04` and `_05`, `Pilot_Female_01` (Major 
 > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## The car in the opening film (CC-BY 4.0)
+
+"Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics Group GmbH, https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept, licence: https://creativecommons.org/licenses/by/4.0/. Changed for this game: simplified, painted anew, all logos and the number plate removed. It is no real make of car.
 
 ## Voices
 
@@ -122,7 +158,7 @@ Guns, helicopter, airliner, building layout, terrain, story, dialogue and names 
 
 The title is drawn by `tools/assets/logo.mjs` from the letter shapes of Barlow and Barlow Condensed, by Jeremy Tribby: https://github.com/jpt/barlow. The menus load the same fonts from Google Fonts.
 
-## Printed papers in the opening scene
+## Printed papers in the opening film
 
 The newspaper, its crossword, the message form and the wall map in `assets/scene/` were written for this game and are drawn by `tools/assets/papers.mjs`. All names on them are invented. The photo of the four soldiers shows characters from Microsoft Rocketbox (see above) in front of a view from the game. The map is drawn from the same heights as the skyline (see Mountains). The pictures contain letters from these fonts, all from https://fonts.google.com:
 

@@ -40,7 +40,7 @@ for(const t of RT.ex)t.setSize(1,1);addEventListener('resize',resize);
 /** stage: another scene to draw instead of the base, with the picture values that env has, and focus: V3(distance, strength, largest blur) */
 const LOOK={ao:!LITE,rays:!LITE,hurt:0,fade:0,snap:true,stage:null};let exI=0,exT=0;const _sp=V3();
 function render(){const st=LOOK.stage,en=st||env;if(!st){aimSun();sky.position.copy(cam.position)}const now=performance.now()/1000,dt=Math.min(.2,Math.max(.001,now-exT));exT=now;
-  R3.setRenderTarget(RT.main);R3.setClearColor(0,1);R3.clear();R3.render(st?st.scene:scene,cam);
+  /* sets of the film draw their puddles first */const undo=st?.before?.();R3.setRenderTarget(RT.main);R3.setClearColor(0,1);R3.clear();R3.render(st?st.scene:scene,cam);undo?.();
   const th=Math.tan(cam.fov*Math.PI/360);uP.value.set(cam.near,cam.far,th*cam.aspect,th);SNOWF.material.uniforms.px.value=ppH/th/2;
   const O=PP.out.uniforms;if(LOOK.ao){PP.ao.uniforms.px.value.set(2/ppW,2/ppH);blit(PP.ao,RT.ao);PP.blur.uniforms.t.value=RT.ao.texture;PP.blur.uniforms.px.value.set(2/ppW,2/ppH);blit(PP.blur,RT.ao2)}O.ao.value=LOOK.ao?1:0;O.tA.value=RT.ao2.texture;
   let src=RT.main,w=ppW,h=ppH;tM.value=RT.main.texture;

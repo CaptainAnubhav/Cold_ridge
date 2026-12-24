@@ -24,11 +24,13 @@ export function assetList() {
     for (const f of readdirSync(root + 'assets/' + d.name)) if (/\.(webp|glb|json|m4a|mp3)$/.test(f)) out.push(d.name + '/' + f);
   return out.sort();
 }
+/** Files in private/ are packed too, if there are any: music that may be played at home, but not published. `npm run build -- --public` leaves them out. */
+export const privateList = () => existsSync(root + 'private') && !process.argv.includes('--public') ? readdirSync(root + 'private').filter(f => /\.(mp3|m4a|webp|json)$/.test(f)).map(f => 'private/' + f) : [];
 
 /** out: where to write the page, dist/Cold_Ridge.html unless told otherwise. */
 export function build(out = root + 'dist/Cold_Ridge.html') {
   const code = readdirSync(root + 'src').filter(f => f.endsWith('.js')).sort().map(f => read('src/' + f)).join('\n');
-  const pack = existsSync(root + 'assets') ? assetList().map(f => `<script type="text/plain" id="a:${f}">${readFileSync(root + 'assets/' + f).toString('base64')}</script>`).join('\n') : '';
+  const pack = [...assetList().map(f => [f, 'assets/' + f]), ...privateList().map(f => [f, f])].map(([n, f]) => `<script type="text/plain" id="a:${n}">${readFileSync(root + f).toString('base64')}</script>`).join('\n');
   const html = read('src/head.html') + pack
     + '\n<script>/* three.js r160 and its GLTFLoader, MIT licence, https://threejs.org. meshoptimizer decoder, MIT licence, (c) Arseny Kapoulkine */\n' + bundleLib() + '\n</script>\n'
     + '<script>\n(async()=>{\n' + code + '\n})().catch(e=>{window.bootFailed?.(e);throw e});\n</script>\n</body></html>\n';
@@ -36,4 +38,4 @@ export function build(out = root + 'dist/Cold_Ridge.html') {
   writeFileSync(out, html);
   return html;
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) { const out = process.argv[2]; console.log('Built ' + (out || 'dist/Cold_Ridge.html') + ',', (build(out).length / 1048576).toFixed(1), 'MB'); }
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) { const out = process.argv.slice(2).find(a => !a.startsWith('--')); console.log('Built ' + (out || 'dist/Cold_Ridge.html') + ',', (build(out).length / 1048576).toFixed(1), 'MB'); if (privateList().length) console.log('It contains ' + privateList().join(', ') + ': only for yourself. To publish, build with: npm run build -- --public'); }

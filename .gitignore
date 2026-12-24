@@ -1,3 +1,9 @@
 node_modules/
 dist/
 .cache/
+.DS_Store
+# music and pictures that belong to somebody else: for the own build only, never published
+/private/
+/*.mp3
+/i[0-9]*.jpg
+/i[0-9]*.jpeg

@@ -127,7 +127,10 @@ const SURFM=patch(new T.MeshStandardMaterial({vertexColors:true,shadowSide:T.Fro
    .replace('#include <color_fragment>',`if(vS4.x<.5)tC=mix(max(tC,tFar*.55),tFar,.15);else if(vS4.x==7.){/* rooms: painted green below, whitewashed above, a dark line between */float e=wp.y+(nC.g-.5)*.012,lo=smoothstep(1.315,1.30,e);tC=mix(tC,tFar*vec3(.42,.52,.46)*(.72+.42*dot(tC,vec3(.3333))/max(dot(tFar,vec3(.3333)),.01)),lo*.93);tC*=1.-.75*smoothstep(1.285,1.295,e)*smoothstep(1.335,1.325,e);}vec3 tint=vColor.rgb*vColor.rgb*2.;diffuseColor.rgb=mix(tC*tint,tint*.85*clamp(dot(tC,vec3(.3333))/max(dot(tFar,vec3(.3333)),.01),.25,1.9),isP)*(.72+.56*nA.r);
     float streak=smoothstep(.50,.74,nB.r)*isV*dirty;diffuseColor.rgb*=1.-.26*streak;
     float foot=(1.-smoothstep(.05,.35+1.3*nC.r,wp.y))*isV*dirty;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.050,.041,.031)*(.55+nC.g),foot*.62);
-    float rgh=clamp(tN.z,.05,1.);rgh=mix(rgh,.95,foot*.6);rgh=mix(rgh,rgh*.72,streak*.6);`)
+    float rgh=clamp(tN.z,.05,1.);rgh=mix(rgh,.95,foot*.6);rgh=mix(rgh,rgh*.72,streak*.6);
+#ifdef WET
+    {/* sets of the film where it rains: dark and shiny, most of all where water can lie */float up=smoothstep(.2,.85,wn.y),run=smoothstep(.45,.7,nB.g);diffuseColor.rgb*=mix(.74-.16*run*isV,.50,up);rgh=mix(rgh,mix(.36-.12*run,.10+.22*nC.r,up),.80);}
+#endif`)
    .replace('#include <roughnessmap_fragment>',`float skyS=volS(wp+vec3(0.,.7,0.)).a;float drift=texture2D(uNz,wp.xz*.085).r*.62+texture2D(uNz,wp.xz*.43).g*.38;float sn=vS4.w/255.*smoothstep(.72,.93,wn.y)*smoothstep(.62,.92,skyS)*smoothstep(-.05,.07,drift-(1.-uSnow)*.62-.12);
     if(sn>0.){vec3 sc=texture(uSurfC,vec3(wp.xz*.5,${LAYER.snow}.)).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,.55+sc*1.2,sn);rgh=mix(rgh,.82,sn);}float roughnessFactor=rgh;`)
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=floor(vS4.y/2.)/50.*(1.-sn)*(1.-foot);')

@@ -69,6 +69,38 @@ export const PROPS = {
   chair: { id: 'SchoolChair_01', tris: 3000, tex: 512 },
   recorder: { id: 'cassette_player', tris: 4830, tex: 1024, cover: ['body_diff', [.362, .770, .532, .806, 0, .045]] },
   thermos: { id: 'plastic_thermos', tris: 2600, tex: 512, cover: ['', [.788, .903, .910, .946, 0, -.040]], flat: [-.0215, .319, -.0065, .0215, .33, .0065, .3196, .848, .885] },
+  /* Ward's house */
+  nightstand: { id: 'painted_wooden_nightstand', tris: 900, tex: 512 },
+  alarm: { id: 'alarm_clock_01', tris: 5200, tex: 1024, noglass: true, only: /^alarm_clock_01$/ },
+  pipelamp: { id: 'industrial_pipe_lamp', tris: 3600, tex: 512 },
+  frame: { id: 'standing_picture_frame_01', tris: 700, tex: 512, noglass: true },
+  stove: { id: 'electric_stove', tris: 2600, tex: 1024 },
+  pan: { id: 'brass_pan_01', tris: 2400, tex: 512 },
+  pot: { id: 'pot_enamel_01', tris: 2400, tex: 512 },
+  cupboard: { id: 'painted_wooden_cabinet', tris: 1500, tex: 1024 },
+  kettle: { id: 'vintage_electric_kettle', tris: 3400, tex: 512, noglass: true },
+  board: { id: 'wooden_cutting_board', tris: 500, tex: 512 },
+  croissant: { id: 'croissant', tris: 1000, tex: 512 },
+  boombox: { id: 'boombox', tris: 4600, tex: 1024 },
+  broom: { id: 'wooden_broom', tris: 2600, tex: 512 },
+  toolcart: { id: 'tool_cart', tris: 3000, tex: 512 },
+  toolchest: { id: 'metal_tool_chest', tris: 3200, tex: 1024 },
+  drillpress: { id: 'drill_press_01', tris: 3400, tex: 512 },
+  vice: { id: 'bench_vice_01', tris: 2200, tex: 512 },
+  ladder: { id: 'wooden_ladder', tris: 1100, tex: 512 },
+  rack: { id: 'worn_metal_rack', tris: 900, tex: 512 },
+  bucket: { id: 'wooden_bucket_01', tris: 2200, tex: 512 },
+  shutter: { id: 'rollershutter_door', tris: 1400, tex: 1024 },
+  armchair: { id: 'modern_arm_chair_01', tris: 3600, tex: 1024 },
+  sidetable: { id: 'side_table_01', tris: 700, tex: 512 },
+  bookshelf: { id: 'wooden_bookshelf_worn', tris: 1100, tex: 512 },
+  heater: { id: 'scandinavian_masonry_heater', tris: 3800, tex: 1024 },
+  painting: { id: 'fancy_picture_frame_01', tris: 1500, tex: 512 },
+  ukulele: { id: 'Ukulele_01', tris: 2400, tex: 512 },
+  /* the street */
+  streetlamp: { id: 'street_lamp_01', tris: 2800, tex: 512 },
+  manhole: { id: 'water_manhole_cover', tris: 500, tex: 512 },
+  trashcan: { id: 'metal_trash_can', tris: 2400, tex: 512 },
 };
 
 /** Heavy plant models, only used to render flat pictures for the light in-game plants. */
@@ -96,10 +128,26 @@ export const PATCHES = {
   sergeant: { body: [[.126, .503, .208, .616, -.078, .012], [.792, .504, .874, .616, .078, .012], [.394, .542, .459, .570, 0, .036], [.533, .536, .611, .570, 0, .042], [.484, .583, .524, .622, .045, .01]], head: [[.852, .574, .928, .610, 0, .045]], boots: [[.21, .69, .42, .855], [.58, .69, .78, .855], [.226, .855, .42, 1], [.58, .855, .774, 1]] },
 };
 
-/** The two people of the opening scene, from Rocketbox: a body and a head that may come from two models, and clips: name in the game -> [library clip, from second, to second]. */
-export const CAST = {
-  marsh: { body: 'Pilot_Female_01', bodyTag: 'f168', head: 'Pilot_Female_01', headTag: 'f168', clips: { breathe: ['f_sit_table_breathe_01'], listen: ['f_gestic_listen_neutral_01'] } },
-  ward: { body: 'Military_Male_05', bodyTag: 'sm022', bodyColor: 'body_color_acu', head: 'Military_Male_04', headTag: 'sm005', clips: { breathe: ['m_sit_table_breathe_01'], down: ['m_sit_down_table_left'], stand: ['m_idle_breathe_01'] } },
+/** The car of the film: a concept car without any maker's badge, from the Khronos sample models. groups: parts that move or are painted alike. */
+export const CAR = { url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-WEBP/', files: ['CarConcept.gltf', 'CarConcept.data.bin'], tris: 46000 };
+/** The people of the film, from Rocketbox. Heads: a face with hair, eyes and face shapes. drop: hair that is cut off, as rectangles of the hair picture. */
+export const HEADS = {
+  ward: { id: 'Male_Adult_08', set: 'Adults', tag: 'm014' },
+  marsh: { id: 'Business_Female_04', set: 'Professions', tag: 'f020' },
 };
-/** Face shapes the opening scene needs: speech, lids, brows, mouth corners. */
+/** What they wear. Any head fits on any of these. parts: materials of the library model, px: colour and normal pixels. */
+export const CLOTHES = {
+  ward_tee: { id: 'Male_Adult_09', set: 'Adults', tag: 'm017', parts: ['body'], px: [1280, 1024], face: 'ward' },
+  ward_linen: { id: 'Male_Adult_08', set: 'Adults', tag: 'm014', parts: ['body'], px: [1280, 1024], face: 'ward' },
+  ward_coat: { id: 'Male_Adult_07', set: 'Adults', tag: 'm013', parts: ['body'], px: [1536, 1024], face: 'ward' },
+  ward_ops: { id: 'Police_Male_02', set: 'Professions', tag: 'm158', parts: ['body', 'equipment'], px: [1536, 1024], face: 'ward' },
+  ward_war: { id: 'Military_Male_04', set: 'Professions', tag: 'sm005', parts: ['body', 'equipment', 'helmet'], px: [1024, 1024], acu: true, face: 'ward' },
+  marsh_coat: { id: 'Security_Female_01', set: 'Professions', tag: 'f170', parts: ['body', 'pistol'], px: [1280, 1024], face: 'marsh' },
+};
+/** Their motions, for a man and for a woman: name in the game -> [library folder, clip, from second, to second]. Clips from the xy folder travel; the converter takes the travel out and writes the metres of one round behind the name. */
+export const MOVES = {
+  m: { breathe: ['static', 'm_sit_table_breathe_01'], down: ['xyz', 'm_sit_down_table_left'], stand: ['static', 'm_idle_breathe_01'], chair: ['static', 'm_sit_chair_breathe_01'], chairdown: ['xyz', 'm_sit_down_chair_01'], chairup: ['xyz', 'm_sit_stand_up_chair_01'], work: ['static', 'm_work_mid'], look: ['static', 'm_idle_look_around_01'], stretch: ['static', 'm_idle_stretch_arms_01'], walk: ['xy', 'm_walk_neutral_01'], stroll: ['xy', 'm_walk_stroll_01'], run: ['xy', 'm_run_neutral_01'], sprint: ['xy', 'm_run_fast_01'], crouch: ['static', 'm_crouch_idle'] },
+  f: { breathe: ['static', 'f_sit_table_breathe_01'], listen: ['static', 'f_gestic_listen_neutral_01'], stand: ['static', 'f_idle_breathe_01'], wait: ['static', 'f_idle_waiting_01'], walk: ['xy', 'f_walk_neutral_01'], run: ['xy', 'f_run_neutral_01'], talk: ['static', 'f_gestic_talk_neutral_01'] },
+};
+/** Face shapes the film needs: speech, lids, brows, mouth corners. */
 export const FACE = ['AA_VI_01_PP', 'AA_VI_02_FF', 'AA_VI_03_TH', 'AA_VI_04_DD', 'AA_VI_05_KK', 'AA_VI_06_CH', 'AA_VI_07_SS', 'AA_VI_08_nn', 'AA_VI_09_RR', 'AA_VI_10_aa', 'AA_VI_11_E', 'AA_VI_12_I', 'AA_VI_13_O', 'AA_VI_14_U', 'AK_01_BrowDownLeft', 'AK_02_BrowDownRight', 'AK_03_BrowInnerUp', 'AK_04_BrowOuterUpLeft', 'AK_05_BrowOuterUpRight', 'AK_07_CheekSquintLeft', 'AK_08_CheekSquintRight', 'AK_09_EyeBlinkLeft', 'AK_10_EyeBlinkRight', 'AK_19_EyeSquintLeft', 'AK_20_EyeSquintRight', 'AK_21_EyeWideLeft', 'AK_22_EyeWideRight', 'AK_25_JawOpen', 'AK_30_MouthFrownLeft', 'AK_31_MouthFrownRight', 'AK_36_MouthPressLeft', 'AK_37_MouthPressRight', 'AK_44_MouthSmileLeft', 'AK_45_MouthSmileRight'];
