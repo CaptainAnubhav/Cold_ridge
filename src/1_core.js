@@ -30,10 +30,14 @@ const BODY=new T.MeshStandardMaterial({vertexColors:true,map:camoTex,roughness:.
 function rayBox(o,d,b,max){let t0=0,t1=max;for(const[a,p,q]of[['x','x0','x1'],['y','y0','y1'],['z','z0','z1']]){const i=1/(d[a]||1e-9);let n=(b[p]-o[a])*i,f=(b[q]-o[a])*i;if(n>f){const t=n;n=f;f=t}if(n>t0)t0=n;if(f<t1)t1=f;if(t0>t1)return Infinity}return t0}
 function castWorld(o,d,max,out){let best=max,hit=null;const lx=o.x+d.x*max,lz=o.z+d.z*max,ax=Math.min(o.x,lx),bx=Math.max(o.x,lx),az=Math.min(o.z,lz),bz=Math.max(o.z,lz);for(const b of COL){if(b.see||b.off||b.x1<ax||b.x0>bx||b.z1<az||b.z0>bz)continue;const t=rayBox(o,d,b,best);if(t<best&&t>1e-4){best=t;hit=b}}
   for(let t=2;t<best;t+=Math.max(2,t*.06)){const x=o.x+d.x*t,z=o.z+d.z*t,h=terr(x,z);if(o.y+d.y*t<h){best=t;hit='ground';break}}
-  if(hit!=='ground'&&d.y<0){const t=-o.y/d.y;if(t<best&&terr(o.x+d.x*t,o.z+d.z*t)<.05){best=t;hit='ground'}}
+  if(hit!=='ground'&&d.y<0){const t=-o.y/d.y;if(t<best&&Math.abs(terr(o.x+d.x*t,o.z+d.z*t))<.05){best=t;hit='ground'}}
   if(out){out.t=best;out.hit=hit;if(hit&&hit!=='ground'){const x=o.x+d.x*best,y=o.y+d.y*best,z=o.z+d.z*best,e=.004;out.n=Math.abs(x-hit.x0)<e?V3(-1,0,0):Math.abs(x-hit.x1)<e?V3(1,0,0):Math.abs(z-hit.z0)<e?V3(0,0,-1):Math.abs(z-hit.z1)<e?V3(0,0,1):Math.abs(y-hit.y1)<e?V3(0,1,0):V3(0,-1,0)}else out.n=V3(0,1,0)}return best}
 const _d=V3();function los(a,b){_d.subVectors(b,a);const l=_d.length();_d.multiplyScalar(1/l);return castWorld(a,_d,l)>=l-.05}
-/* terrain */
-const FLAT=[[-88,88,-86,78],[-24,24,70,124],[-4,44,-130,-80]];
+/* ---- the bases. BASES holds them all, BASE is the one that is standing. 4bb_load.js puts a base up and takes it down ----
+   n name, flat: level ground [x0,x1,z0,z1], hill(x,z,d): height of the ground d metres outside of it, edge: how far out one can walk, build(): walls, props, lamps, spawn: guards, start: where the player begins, labels: words on the tactical map */
+const BASES={};let BASE={flat:[]};
+const FLAT=[];
+/** Metres to the level ground of the base, 0 on it. */
 const offMap=(x,z)=>{let m=1e9;for(const r of FLAT){const dx=Math.max(r[0]-x,x-r[1],0),dz=Math.max(r[2]-z,z-r[3],0);m=Math.min(m,Math.hypot(dx,dz))}return m};
-function terr(x,z){const d=offMap(x,z);if(d<=0)return 0;return 19*sst(0,95,d)*(.4+nz(x*.004+.3,z*.004)*1.1)+sst(0,14,d)*(nz(x*.013,z*.013+.4)*5-1.6)+Math.max(0,d-90)*.12*nz(x*.003,z*.003+.2)}
+const hills=(x,z,d)=>19*sst(0,95,d)*(.4+nz(x*.004+.3,z*.004)*1.1)+sst(0,14,d)*(nz(x*.013,z*.013+.4)*5-1.6)+Math.max(0,d-90)*.12*nz(x*.003,z*.003+.2);
+function terr(x,z){const d=offMap(x,z);if(d<=0)return 0;return BASE.hill?BASE.hill(x,z,d):BASE.cliff?cliffH(x,z,d):hills(x,z,d)}

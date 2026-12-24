@@ -1,7 +1,7 @@
 /* ---------- navigation grid for guards and the prisoner, 1 m cells ---------- */
 const GX0=-92,GZ0=-130,GW=184,GH=256,NAV=new Uint8Array(GW*GH);
 function navFill(b,v){/* thin walls still block a full cell row */const ex=Math.max(.36,.51-(b.x1-b.x0)/2),ez=Math.max(.36,.51-(b.z1-b.z0)/2),x0=b.x0-ex,x1=b.x1+ex,z0=b.z0-ez,z1=b.z1+ez;for(let z=Math.max(0,Math.floor(z0-GZ0));z<=Math.min(GH-1,Math.floor(z1-GZ0));z++)for(let x=Math.max(0,Math.floor(x0-GX0));x<=Math.min(GW-1,Math.floor(x1-GX0));x++){const cx=GX0+x+.5,cz=GZ0+z+.5;if(cx>x0&&cx<x1&&cz>z0&&cz<z1)NAV[z*GW+x]=v}}
-function navBuild(){NAV.fill(0);for(let z=0;z<GH;z++)for(let x=0;x<GW;x++)if(offMap(GX0+x+.5,GZ0+z+.5)>5)NAV[z*GW+x]=1;for(const b of COL)if(!b.off&&b.y0<1.5&&b.y1>.42)navFill(b,1)}navBuild();
+function navBuild(){NAV.fill(0);for(let z=0;z<GH;z++)for(let x=0;x<GW;x++)if(offMap(GX0+x+.5,GZ0+z+.5)>(BASE.edge??5))NAV[z*GW+x]=1;for(const b of COL)if(!b.off&&b.y0<1.5&&b.y1>.42)navFill(b,1)}
 const cellOf=(x,z)=>[clamp(Math.floor(x-GX0),0,GW-1),clamp(Math.floor(z-GZ0),0,GH-1)],free=(x,z)=>x>=0&&z>=0&&x<GW&&z<GH&&!NAV[z*GW+x];
 function nearFree(x,z){let[a,b]=cellOf(x,z);if(free(a,b))return[a,b];for(let r=1;r<7;r++){let best=null,bd=1e9;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.max(Math.abs(i),Math.abs(j))==r&&free(a+i,b+j)){const d=(GX0+a+i+.5-x)**2+(GZ0+b+j+.5-z)**2;if(d<bd){bd=d;best=[a+i,b+j]}}if(best)return best}return null}
 const gS=new Float32Array(GW*GH),pS=new Int32Array(GW*GH),vS=new Uint32Array(GW*GH);let stamp=0;

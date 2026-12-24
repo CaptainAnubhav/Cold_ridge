@@ -7,8 +7,8 @@ R3.autoClear=false;R3.toneMapping=T.NoToneMapping;R3.shadowMap.enabled=true;R3.s
 const GFX=store('gfx')||'auto',LITE=!!window.__lite||(window.__bot&&!window.__full)||GFX=='low'||TOUCH&&GFX!='high';
 /** Values every material can read. Change .value and the whole scene follows. */
 const GU={uFogA:{value:new T.Color(.5,.5,.5)},uFogB:{value:new T.Color(.6,.5,.4)},uFogP:{value:new T.Vector4(.004,.02,0,0)},uSunD:{value:V3(0,1,0)},uNz:{value:null},uGr:{value:null},uTime:{value:0},
-  uVolS:{value:null},uVolL:{value:null},uVolD:{value:null},uVolO:{value:V3(-92,0,-130)},uVolR:{value:V3(1/184,1/8,1/256)},uLamp:{value:1},uAmb:{value:1},uL0:{value:new T.Vector4(0,-99,0,0)},uL0k:{value:0},
-  uVMP:{value:new T.Matrix4()},uSnow:{value:.5},uWet:{value:.4},uWind:{value:V3(1,0,.4)}};
+  uPit:{value:0},/* grey stone instead of brown */uGrey:{value:0},uVolS:{value:null},uVolL:{value:null},uVolD:{value:null},uVolO:{value:V3(-92,0,-130)},uVolR:{value:V3(1/184,1/8,1/256)},uLamp:{value:1},uAmb:{value:1},uL0:{value:new T.Vector4(0,-99,0,0)},uL0k:{value:0},
+  uVMP:{value:new T.Matrix4()},uSnow:{value:.5},uWet:{value:.4},uRain:{value:0},/* height of a sea of clouds, and its picture */uSea:{value:-999},uPuff:{value:null},uWind:{value:V3(1,0,.4)}};
 T.Material.prototype.onBeforeCompile=function(s){Object.assign(s.uniforms,GU)};
 /** Gives one material extra shader code while keeping the shared values. */
 const patch=(m,key,fn)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,GU);fn(s)};m.customProgramCacheKey=()=>key;return m};
@@ -46,7 +46,7 @@ CH.lights_pars_begin=`uniform highp sampler3D uVolS,uVolL,uVolD;uniform vec3 uVo
 #ifdef STAGE
 vec4 volS(vec3 p){return vec4(0.,0.,0.,1.);}
 #else
-vec4 volS(vec3 p){return texture(uVolS,(p-uVolO)*uVolR);}
+/* above the volume there is always open sky */vec4 volS(vec3 p){vec4 v=texture(uVolS,(p-uVolO)*uVolR);v.a=mix(v.a,1.,smoothstep(7.3,8.4,p.y));return v;}
 #endif
 `+CH.lights_pars_begin;
 {const a=CH.lights_fragment_begin,i=a.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'),j=a.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )'),spot='getSpotLightInfo( spotLight, geometryPosition, directLight );';if(i<0||j<0||!a.includes(spot))throw new Error('three.js lighting code changed');
@@ -113,7 +113,9 @@ async function surfArray(suffix,srgb){const L=await Promise.all(SURFACE_NAMES.ma
   for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,b);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,LITE?2:8);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY,null);R3.resetState();const w=new T.DataArrayTexture(null,1,1,1);w.version=0;const pr=R3.properties.get(w);pr.__webglTexture=t;pr.__webglInit=true;return w}
 GU.uSurfC={value:await surfArray('c',true)};await loading('Reading surfaces',.14);GU.uSurfN={value:await surfArray('n',false)};
-const SURF_GLSL=`uniform highp sampler2DArray uSurfC,uSurfN;uniform float uSnow,uWet;
+/* rings where drops hit water. t: seconds. Gives a slope */
+const RIPPLE_GLSL=`vec2 ripple(vec2 p,float t){vec2 s=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?5.2:8.3)+float(k)*3.7,c=floor(q),f=fract(q)-.5;vec2 h=fract(sin(vec2(dot(c,vec2(12.9,78.2)),dot(c,vec2(39.3,11.1))))*43758.5);float x=fract(t*(1.1+h.x*.7)+h.y);vec2 d=f-(h-.5)*.45;float r=length(d),w=sin((r-x*.42)*46.)*smoothstep(.10,.0,abs(r-x*.42))*(1.-x);s+=d/max(r,.01)*w;}return s;}\n`;
+const SURF_GLSL=`uniform highp sampler2DArray uSurfC,uSurfN;uniform float uSnow,uWet,uRain;
 mat3 uvFrame(vec3 eye,vec3 N,vec2 uv){vec3 q0=dFdx(eye),q1=dFdy(eye);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0),Tn=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(Tn,Tn),dot(B,B)),k=d==0.?0.:inversesqrt(d);return mat3(Tn*k,B*k,N);}
 vec3 unpackN(vec2 c,float s){vec2 n=(c*2.-1.)*s;return vec3(n,sqrt(max(1.-dot(n,n),.04)));}\n`;
 /* how each material name in the layout maps to a surface: m = metres per tile, paint = the colour is the paint, the picture only adds wear */
@@ -132,13 +134,17 @@ const SURFM=patch(new T.MeshStandardMaterial({vertexColors:true,shadowSide:T.Fro
     {/* sets of the film where it rains: dark and shiny, most of all where water can lie */float up=smoothstep(.2,.85,wn.y),run=smoothstep(.45,.7,nB.g);diffuseColor.rgb*=mix(.74-.16*run*isV,.50,up);rgh=mix(rgh,mix(.36-.12*run,.10+.22*nC.r,up),.80);}
 #endif`)
    .replace('#include <roughnessmap_fragment>',`float skyS=volS(wp+vec3(0.,.7,0.)).a;float drift=texture2D(uNz,wp.xz*.085).r*.62+texture2D(uNz,wp.xz*.43).g*.38;float sn=vS4.w/255.*smoothstep(.72,.93,wn.y)*smoothstep(.62,.92,skyS)*smoothstep(-.05,.07,drift-(1.-uSnow)*.62-.12);
-    if(sn>0.){vec3 sc=texture(uSurfC,vec3(wp.xz*.5,${LAYER.snow}.)).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,.55+sc*1.2,sn);rgh=mix(rgh,.82,sn);}float roughnessFactor=rgh;`)
+    if(sn>0.){vec3 sc=texture(uSurfC,vec3(wp.xz*.5,${LAYER.snow}.)).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,.55+sc*1.2,sn);rgh=mix(rgh,.82,sn);}
+#ifndef WET
+    if(uRain>0.){float up=smoothstep(.2,.85,wn.y),run=smoothstep(.45,.7,nB.g),w=uRain*smoothstep(.35,.8,skyS);diffuseColor.rgb*=mix(1.,mix(.72-.16*run*isV,.52,up),w);rgh=mix(rgh,mix(.36-.12*run,.10+.22*nC.r,up),w*.82);}
+#endif
+    float roughnessFactor=rgh;`)
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=floor(vS4.y/2.)/50.*(1.-sn)*(1.-foot);')
    .replace('#include <normal_fragment_maps>','normal=normalize(uvFrame(-vViewPosition,normal,vUvS)*unpackN(mix(tN.xy,vec2(.5),sn*.85),isP>.5?.6:1.));')});
 /* ---- static world: pieces are collected, then joined into one mesh per 48 m square so off-screen parts are skipped ---- */
-const BATCH=[],GLOWS=[],FENCES=[],PANES=[];
+const BATCH=[],GLOWS=[],GLOWO=[],FENCES=[],PANES=[];
 /** Adds a piece of the world. col is a tint, or the paint colour for painted materials. o: m metres per tile, own = use the shape's own uv in metres, dirty 0-1, snow 0-1, rot = turn the picture 90 degrees */
-function pushGeo(mat,geo,col=[1,1,1],o={}){(mat=='glow'?GLOWS:mat=='fence'?FENCES:mat=='glass'?PANES:BATCH).push({mat,geo,col,o:typeof o=='number'?{}:o})}
+function pushGeo(mat,geo,col=[1,1,1],o={}){(mat=='glow'?GLOWS:mat=='glowo'?GLOWO:mat=='fence'?FENCES:mat=='glass'?PANES:BATCH).push({mat,geo,col,o:typeof o=='number'?{}:o})}
 function box(mat,x,y,z,w,h,d,o={}){/* x,z centre; y bottom */const g=new T.BoxGeometry(w,h,d);if(o.rz)g.rotateZ(o.rz);if(o.rx)g.rotateX(o.rx);if(o.ry)g.rotateY(o.ry);g.translate(x,y+h/2,z);pushGeo(mat,g,o.c||[1,1,1],{m:o.m,rot:o.rot,snow:o.snow,dirty:o.dirty});if(o.col!==false)return collide(x-w/2,y,z-d/2,x+w/2,y+h,z+d/2,o.see?{see:true}:{})}
 function cyl(mat,x,y,z,r,h,o={}){const g=new T.CylinderGeometry(o.r2??r,r,h,o.n||18,1,!!o.open);{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*Math.max(1,Math.round(6.28*r)),u.getY(i)*h)}if(o.rx)g.rotateX(o.rx);if(o.rz)g.rotateZ(o.rz);g.translate(x,y+(o.rx||o.rz?0:h/2),z);pushGeo(mat,g,o.c||[1,1,1],{own:true,m:o.m,snow:o.snow});if(o.col)collide(x-r,y,z-r,x+r,y+h,z+r,o.see?{see:true}:{})}
 const flatGeo=g=>g.index?g.toNonIndexed():g;
@@ -154,8 +160,8 @@ function flushBatches(sc){const cells=new Map(),out=[];
     const me=new T.Mesh(g,SURFM);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;sc.add(me);out.push(me)}
   const simple=(L,mat,sh)=>{if(!L.length)return;const G_=L.splice(0).map(b=>({g:flatGeo(b.geo),c:b.col}));let n=0;for(const b of G_)n+=b.g.attributes.position.count;const p=new Float32Array(n*3),q=new Float32Array(n*3),u=new Float32Array(n*2),c=new Float32Array(n*3);let o=0;for(const b of G_){const k=b.g.attributes.position.count;p.set(b.g.attributes.position.array,o*3);q.set(b.g.attributes.normal.array,o*3);u.set(b.g.attributes.uv.array,o*2);for(let i=0;i<k;i++)c.set(b.c,(o+i)*3);o+=k}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(q,3));g.setAttribute('uv',new T.BufferAttribute(u,2));g.setAttribute('color',new T.BufferAttribute(c,3));const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=sh;if(mat===MAT.fence)m.renderOrder=11;sc.add(m);out.push(m)};
-  simple(GLOWS,MAT.glow,false);simple(FENCES,MAT.fence,true);simple(PANES,MAT.glass,false);return out}
-const MAT={glow:new T.MeshBasicMaterial({vertexColors:true}),
+  simple(GLOWS,MAT.glow,false);simple(GLOWO,MAT.glowo,false);simple(FENCES,MAT.fence,true);simple(PANES,MAT.glass,false);return out}
+const MAT={glow:new T.MeshBasicMaterial({vertexColors:true}),/* lamps outside, which can go dark */glowo:new T.MeshBasicMaterial({vertexColors:true}),
   glass:new T.MeshStandardMaterial({color:0x0b1012,roughness:.06,metalness:0,envMapIntensity:1.6,transparent:true,opacity:.42,depthWrite:false}),
   fence:Object.assign(new T.MeshStandardMaterial({map:canvasTex(256,(g,s)=>{g.clearRect(0,0,s,s);const L=(w,c,o)=>{g.strokeStyle=c;g.lineWidth=w;for(let i=-2;i<4;i++){g.beginPath();g.moveTo(i*s/2+o,0);g.lineTo(i*s/2+s+o,s);g.moveTo(i*s/2+s+o,0);g.lineTo(i*s/2+o,s);g.stroke()}};L(11,'#565b5b',0);L(6,'#9aa09f',-2)}),alphaTest:.3,side:T.DoubleSide,roughness:.55,metalness:.5,vertexColors:true,alphaToCoverage:true,depthWrite:false}),{defines:{STANDARD:'',SOFT_EDGE:''}})};
 /* far away the mesh is finer than a pixel: show its average instead of a shimmering pattern */patch(MAT.fence,'fence',s=>{s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','{float fw=max(length(dFdx(vMapUv)),length(dFdy(vMapUv))),a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);diffuseColor.a=mix(a,.26,smoothstep(.05,.17,fw));if(diffuseColor.a<.02)discard;}')});
@@ -163,7 +169,7 @@ const MAT={glow:new T.MeshBasicMaterial({vertexColors:true}),
 /* snow settling on the upper side of scanned props and trees. amount 0-1 */
 const frosted=(m,amount=1,extra=null)=>patch(m,'frost'+amount+(extra?extra.key:''),s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   {vec3 fn=inverseTransformDirection(normal,viewMatrix),fp=vRel+cameraPosition;float fk=smoothstep(.35,.85,fn.y)*smoothstep(.55,.9,volS(fp+vec3(0.,.6,0.)).a)*smoothstep(.0,.16,texture2D(uNz,fp.xz*.31+fp.y*.13).r-(1.-uSnow)*.62-.02)*${amount.toFixed(2)};
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.81,.86),fk);roughnessFactor=mix(roughnessFactor,.85,fk);metalnessFactor*=1.-fk;}`).replace('#include <common>','#include <common>\nuniform float uSnow;');extra?.fn(s)});
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.81,.86),fk);roughnessFactor=mix(roughnessFactor,.85,fk);metalnessFactor*=1.-fk;if(uRain>0.){float rk=uRain*smoothstep(.35,.8,volS(fp+vec3(0.,.6,0.)).a);diffuseColor.rgb*=1.-.26*rk;roughnessFactor*=1.-.52*rk;}}`).replace('#include <common>','#include <common>\nuniform float uSnow,uRain;');extra?.fn(s)});
 /** Turns a small painted shape (made with P and merge) into one that uses the scanned surfaces, for things that move: doors, gates, vehicles. */
 function asSurf(g,mat='steel',tint=[1,1,1],o={}){g=flatGeo(g);const M=MATS[mat],n=g.attributes.position.count,c=g.attributes.color,u=g.attributes.uv,p=g.attributes.position,q=g.attributes.normal,C=new Uint8Array(n*4),A=new Uint8Array(n*4),U=new Float32Array(n*2),m=1/(o.m||M.m),aux=[LAYER[M.s],(M.paint?1:0)+2*Math.round((o.me??M.me??0)*50),Math.round(255*(o.dirty??.5)),Math.round(255*(o.snow??0))];
   for(let i=0;i<n;i++){const a=c?[c.getX(i),c.getY(i),c.getZ(i)]:[1,1,1];for(let e=0;e<3;e++)C[i*4+e]=255*Math.sqrt(clamp(a[e]*tint[e]/2,0,1));C[i*4+3]=255;A.set(aux,i*4);const nx=Math.abs(q.getX(i)),ny=Math.abs(q.getY(i)),nz_=Math.abs(q.getZ(i)),x=p.getX(i),y=p.getY(i),z=p.getZ(i);const w=ny>nx&&ny>nz_?[x,z]:nx>nz_?[z,y]:[x,y];U[i*2]=w[0]*m;U[i*2+1]=w[1]*m}

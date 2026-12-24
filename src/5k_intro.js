@@ -22,9 +22,9 @@ class Script{constructor(){Object.assign(this,{t:0,set:null,how:'room',who:{},li
 /* lines without lip movements have their length here, in seconds: voices on the radio and far away */
 const LINELEN={o_t1:.8,o_t2:.8,o_t3:1};
 const INTRO=(()=>{
-const{wob,last,ev,sets:SETS,shots:SHOT,scenes,LIPS}=FILM,_v=V3(),PLAN=['war','house','day','call','road','fort','room','leave','flight'];
-/** The whole screenplay. */
-function direct(){const D=new Script();for(const n of PLAN)if(scenes[n])scenes[n](D);return D.done()}
+const{wob,last,ev,sets:SETS,shots:SHOT,scenes,LIPS}=FILM,_v=V3(),PLANS={open:['war','house','day','call','road','fort','room','leave','flight']};
+/** The whole screenplay of a film: the opening, or the way to the next base, which is a single scene. */
+function direct(film='open'){const D=new Script();D.film=film;for(const n of PLANS[film]||[film])if(scenes[n])scenes[n](D);return D.done()}
 /* ---- sets: built before they are needed, thrown away after ---- */
 let plan=null,run=null;const Q={};
 const setAt=t=>plan.cuts[last(plan.cuts,t)]?.set;
@@ -44,19 +44,19 @@ function camera(t,s,e,P){const u=clamp((t-s.t)/s.d,0,1),k=s.ease?u*u*(3-2*u):u,a
 /** The light in the air of a set: the base has its own, and gets it back when the film is over. */
 function enter(P){const g=P.stage;if(LOOK.stage===g)return;if(LOOK.stage)LOOK.stage.off?.();LOOK.stage=g;GU.uSnow.value=-1;GU.uAmb.value=g.amb;GU.uL0k.value=0;GU.uFogA.value.setRGB(...g.fog[0]);GU.uFogB.value.setRGB(...g.fog[1]);GU.uFogP.value.set(g.fog[2],g.fog[3],g.fog[4],0);g.before=()=>FILM.before(P)}
 /** Puts everybody and everything where they are at second t. False while the set is not built yet. */
-function show(t){const c=plan.cuts[last(plan.cuts,t)],q=Q[c.set];if(!q?.ready)return false;const P=q.place,e={},on=[];
+function show(t){const c=plan.cuts[last(plan.cuts,t)],q=Q[c.set];if(!q?.ready)return false;const P=q.place,e={},on=[];/* what people sit on moves before them */SETS[c.set].first?.(t,P,plan,c);
  for(const k in P.A){const a=P.A[k],o=a.s.only;a.root.visible=!o||t>=o[0]&&t<o[1];if(a.root.visible){on.push(a);a.pose(t);e[k]=a.eye.clone()}}
  const look=(p,t)=>typeof p=='string'?e[p]:Array.isArray(p)?V3(...p):p(t);for(const a of on){a.gaze(t,look);a.reachFor(t);if(P.tops.length)a.clear(P.tops);a.mien(t)}/* the cameras follow the eyes where they are now */for(const k in P.A)if(e[k])e[k].copy(P.A[k].see());
  P.shot=c.n;P.cut=c;enter(P);SETS[c.set].things?.(t,P,plan,c);camera(t,c,e,P);for(const f of P.tick)f(t);return true}
 /** For the console and the tests: builds what second t needs, and shows it. */
-async function at(t){plan||=direct();if(!keep)keep={near:cam.near,far:cam.far,fov:cam.fov};FILM.hurry=true;const n=setAt(t);for(const k in Q)if(k!=n)drop(k);await make(n);show(t);return Q[n].place}
+async function at(t,film='open'){if(plan&&plan.film!=film){dropAll();plan=null}plan||=direct(film);if(!keep)keep={near:cam.near,far:cam.far,fov:cam.fov};FILM.hurry=true;const n=setAt(t);for(const k in Q)if(k!=n)drop(k);await make(n);show(t);return Q[n].place}
 let keep=null;
 function close(){LOOK.stage=null;LOOK.fade=0;LOOK.snap=true;if(!plan)return;dropAll();if(keep){Object.assign(cam,keep);keep=null}cam.up.set(0,1,0);cam.updateProjectionMatrix();RT.fin.setSize(4,4);RT.df.setSize(4,4);plan=null}
 
 /* ---- playing it ---- */
 const cap=$('cap'),skipB=$('skip'),nextB=$('next');
-/** Shows the film, then calls after, with true when most of it was seen. It can be skipped at any moment. from: the second to start at */
-function play(after,from=0){if(run)return;audioInit();AC?.resume?.();hush();closeCard();plan=direct();keep={near:cam.near,far:cam.far,fov:cam.fov};const r=run={t:from,after,ready:false,cue:0,say:0,on:null,cap:null,bus:null,beds:new Map(),seen:0,held:0};G.mode='intro';ui();LOOK.fade=1;render();cap.className='';cool();still();
+/** Shows the film, then calls after, with true when most of it was seen. It can be skipped at any moment. from: the second to start at. film: which one */
+function play(after,from=0,film='open'){if(run)return;audioInit();AC?.resume?.();hush();closeCard(true);dropAll();plan=direct(film);keep={near:cam.near,far:cam.far,fov:cam.fov};const r=run={t:from,after,ready:false,cue:0,say:0,on:null,cap:null,bus:null,beds:new Map(),seen:0,held:0};G.mode='intro';ui();LOOK.fade=1;render();cap.className='';cool();still();
  if(AC){r.bus=AC.createGain();r.bus.connect(master);SND.to=r.bus;SND.wind?.gain.setTargetAtTime(0,AC.currentTime,.3);for(const l of plan.lines)if(l.t<from+90)vox(l.id,true);FILMSND.load()}
  seek(from);supply(from)}
 /* moves on to second t without playing what is in between */
