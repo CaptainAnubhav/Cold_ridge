@@ -3,6 +3,7 @@
 // A sixth one checks that aiming and firing answer to mouse, keyboard and touch, and that a guard under the crosshair is hit.
 // A seventh one checks the story: every line has its voice, every piece of evidence can be reached and picked up, and the evidence decides the ending.
 // Another one walks through the title screen with real clicks and keys: every page, starting, continuing, quitting.
+// One plays the opening scene: every cut is drawn, nobody interrupts anybody, all lips have their movements, it ends in mission 1, can be skipped and gives its memory back.
 // Three more play each mission like a beginner, on the chosen difficulty: late reactions, rough aim, no cover, straight through the main gate. The game is too hard if they do not get through.
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -94,11 +95,29 @@ async function title() {
     await p.locator('#nav [data-page=map]').click(); ok('the map is blank', await p.evaluate(() => { const c = document.getElementById('photoc'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0, q = 0, n = 0; for (let i = 0; i < d.length; i += 388) { s += d[i]; q += d[i] ** 2; n++ } return Math.sqrt(q / n - (s / n) ** 2) > 10 })); await p.locator('.pin').nth(6).click(); ok('a pin does not mark its line', await p.locator('#places button.on b').textContent() == 'Radio station');
     await p.locator('#nav [data-page=keys]').click(); ok('keys are missing on the page Controls', await p.locator('#keylist li').count() > 12);
     await p.locator('#nav [data-page=quit]').click(); await p.locator('#quit-yes').click(); await p.locator('#bye-no').click({ timeout: 5000 }); ok('no way back from Quit', await p.locator('#m-start').isVisible());
-    await p.locator('#m-start').click(); await p.waitForFunction(() => GAME.G.mode == 'play', null, { timeout: 10000 }); await p.waitForTimeout(1300); await p.keyboard.press('KeyX'); await p.waitForFunction(() => !(GAME.G.card > 0), null, { timeout: 5000 });
+    await p.locator('#m-start').click(); await p.waitForFunction(() => GAME.INTRO.run?.t > .6, null, { timeout: 10000 }); await p.keyboard.press('Escape'); await p.waitForFunction(() => GAME.G.mode == 'play', null, { timeout: 10000 }); await p.waitForTimeout(1300); await p.keyboard.press('KeyX'); await p.waitForFunction(() => !(GAME.G.card > 0), null, { timeout: 5000 });
     await p.evaluate(() => { for (const e of GAME.G.enemies) e.sense = () => { }; GAME.P.pos.set(20, 0, 30) }); await p.waitForFunction(() => /"in"/.test(localStorage.getItem('coldridge.cp') || ''), null, { timeout: 10000 });
     const q = await open(); ok('no Continue after a checkpoint', await q.locator('#m-cont').isVisible()); await q.locator('#m-start').click(); ok('New game throws a checkpoint away without asking', await q.evaluate(() => GAME.G.mode) == 'menu'); await q.locator('#m-cont').click(); ok('Continue does not go on from the checkpoint', await q.evaluate(() => GAME.G.mode == 'play' && GAME.objs[0].ok && Math.abs(GAME.P.pos.x - 20) < 2));
     return { text: 'Title screen: ' + (bad.length ? 'NO, ' + bad.join('; ') : 'yes'), errors, ok: !bad.length && !errors.length };
   } catch (e) { return { text: 'Title screen check could not run', errors: [e.stack || String(e)], ok: false }; }
+  finally { await browser.close(); }
+}
+async function film() {
+  const args = ['--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])], lips = JSON.parse(readFileSync(root + 'assets/voice/lips.json', 'utf8')); let browser; try { browser = await chromium.launch({ channel: 'chromium', args }) } catch { browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args }) }
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.on('pageerror', e => errors.push(e.stack || String(e))); page.on('console', m => { if (m.type() === 'error' || /^THREE\.|WebGL.*(error|invalid)/i.test(m.text())) errors.push(m.text().slice(0, 900)) });
+    await page.addInitScript('window.__bot=1;window.__full=1;window.__film=1;window.__card=1'); await page.goto(pathToFileURL(file).href); await page.waitForFunction(() => window.GAME, null, { timeout: 120000 });
+    const { bad, lines, end, cuts } = await page.evaluate(async () => {
+      window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = () => 0; const A = GAME, G = A.G, I = A.INTRO, D = I.direct(), gl = A.R3.getContext(), mem = A.R3.info.memory, bad = [], $ = id => document.getElementById(id), key = c => dispatchEvent(new KeyboardEvent('keydown', { code: c })), ready = async () => { for (let i = 0; i < 3000 && I.run && !I.run.ready; i++) await new Promise(r => setTimeout(r, 10)); if (!I.run?.ready) throw new Error('the scene does not load') };
+      const flat = () => { A.render(); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let s = 0, q = 0, n = 0; for (let i = 0; i < px.length; i += 404) { s += px[i]; q += px[i] ** 2; n++ } return Math.sqrt(q / n - (s / n) ** 2) < 8 }, to = t => { while (I.run && I.run.t < t) A.step(Math.min(.1, t - I.run.t + 1e-4)) };
+      D.lines.forEach((l, i) => { const n = D.lines[i + 1]; if (n && l.t + l.d > n.t + .01) bad.push(`${l.id} and ${n.id} are spoken at the same time`) });
+      $('m-start').click(); if (G.mode != 'intro') bad.push('Start game does not open the scene'); await ready(); for (const c of I.run.plan.cuts) { to(Math.max(c.t + Math.min(.6, c.d / 2), D.in + 1.4)); if (flat()) bad.push(`no picture at ${c.t.toFixed(1)} s (${c.n})`) }
+      const q = D.lines[9]; to(D.end + .2); if (G.mode != 'play' || !/^Thirteen hours/.test($('cardx').textContent)) bad.push('the scene does not lead into mission 1');
+      /* three times more, and out again: with one key it asks, with the second it goes */const used = []; for (let i = 0; i < 3; i++) { let after = 0; I.play(() => after++); await ready(); to(q.t + .3); A.render(); if ($('sub').textContent.length < 5) bad.push('no words on the screen'); key('KeyW'); if (!I.run || !/again/.test($('skip').textContent)) bad.push('one key is enough to skip'); key('KeyW'); if (I.run || after != 1 || A.LOOK.stage) bad.push('it cannot be skipped'); used.push(mem.geometries, mem.textures) } /* the first time also loads things of the game itself */if (used[4] > used[2] || used[5] > used[3]) bad.push('the scene leaves things in memory: ' + used.join(', '));
+      return { bad, lines: D.lines.map(l => [l.id, l.w]), end: D.end, cuts: D.cuts.length } });
+    for (const [id, who] of lines) if (who != 'Radio' && !lips[id]?.k.length) bad.push('no lip movements for ' + id);
+    return { text: `Opening scene, ${Math.round(end)} s, ${cuts} cuts, ${lines.length} lines: ` + (bad.length ? 'NO, ' + bad.join('; ') : 'yes'), errors, ok: !bad.length && !errors.length };
+  } catch (e) { return { text: 'Opening scene check could not run', errors: [e.stack || String(e)], ok: false }; }
   finally { await browser.close(); }
 }
 async function beginner(mission) {
@@ -112,7 +131,7 @@ async function beginner(mission) {
   } catch (e) { return { text: `Beginner in mission ${mission}: could not run`, errors: [e.stack || String(e)], ok: false }; }
   finally { await browser.close(); }
 }
-const all = await Promise.all([draw(), aim(), story(), title(), ...[1, 2, 3].map(beginner), ...[['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(play)]);
+const all = await Promise.all([draw(), aim(), story(), title(), film(), ...[1, 2, 3].map(beginner), ...[['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(play)]);
 const errors = [...new Set(all.flatMap(r => r.errors))]; for (const r of all) console.log(r.text);
 if (errors.length) console.log('PAGE ERRORS\n' + errors.join('\n'));
 const ok = all.every(r => r.ok) && !errors.length; console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1);

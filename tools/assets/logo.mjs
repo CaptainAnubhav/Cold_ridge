@@ -1,6 +1,6 @@
 // The title lettering -> assets/logo/: letters.webp (worn steel with snow on top), splat.webp (the O of COLD: a bullet hole in a splash of blood),
 // drips.webp (what runs down from it, one strip per drip) and logo.json (where everything sits). Usage: node tools/assets/logo.mjs
-// The page only slides these pictures into place, see 6a_title.js. Letter outlines: Barlow and Barlow Condensed, SIL Open Font License.
+// The page only slides these pictures into place, see 5c_title.js. Letter outlines: Barlow and Barlow Condensed, SIL Open Font License.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';

@@ -27,6 +27,7 @@ Licence: https://polyhaven.com/license
 | rock | https://polyhaven.com/a/rock_face_03 | Dario Barresi, Rico Cilliers |
 | cloth | https://polyhaven.com/a/rough_linen | colormass, Rico Cilliers |
 | bark | https://polyhaven.com/a/pine_bark | Dimitrios Savva |
+| table (opening scene) | https://polyhaven.com/a/wood_table_worn | Dimitrios Savva, Rico Cilliers |
 
 ### Skies
 
@@ -72,6 +73,10 @@ Licence: https://polyhaven.com/license
 | stump | https://polyhaven.com/a/tree_stump_01 | Rob Tuytel |
 | log | https://polyhaven.com/a/dead_tree_trunk | Rob Tuytel |
 | tv | https://polyhaven.com/a/television_02 | Benny Weimer |
+| lamp (opening scene) | https://polyhaven.com/a/hanging_industrial_lamp | Kuutti Siitonen |
+| chair (opening scene) | https://polyhaven.com/a/SchoolChair_01 | Ethan Place |
+| recorder (opening scene), lettering painted out | https://polyhaven.com/a/cassette_player | Oday Abuzaeed |
+| thermos (opening scene), lettering pressed flat | https://polyhaven.com/a/plastic_thermos | PierreB3D |
 
 ### Plants (rendered to flat pictures)
 
@@ -88,7 +93,7 @@ The skyline is a real valley near Darrington, Washington, turned and scaled. Hei
 
 Soldier bodies, arms and motion capture. https://github.com/microsoft/Microsoft-Rocketbox
 
-Characters `Military_Male_02`, `_03`, `_04` and `_05`, with national flags, unit patches and name tapes painted out. Motion clips listed in `tools/assets/manifest.mjs`.
+Characters `Military_Male_02`, `_03`, `_04` and `_05`, `Pilot_Female_01` (Major Marsh in the opening scene) and `Military_Female_02` (only in the photo on the newspaper), with national flags, unit patches and name tapes painted out. The face shapes that Marsh and Ward speak with come from the same library. Motion clips listed in `tools/assets/manifest.mjs`.
 
 > MIT License
 >
@@ -116,3 +121,16 @@ Guns, helicopter, airliner, building layout, terrain, story, dialogue and names 
 ## Lettering (SIL Open Font License 1.1)
 
 The title is drawn by `tools/assets/logo.mjs` from the letter shapes of Barlow and Barlow Condensed, by Jeremy Tribby: https://github.com/jpt/barlow. The menus load the same fonts from Google Fonts.
+
+## Printed papers in the opening scene
+
+The newspaper, its crossword, the message form and the wall map in `assets/scene/` were written for this game and are drawn by `tools/assets/papers.mjs`. All names on them are invented. The photo of the four soldiers shows characters from Microsoft Rocketbox (see above) in front of a view from the game. The map is drawn from the same heights as the skyline (see Mountains). The pictures contain letters from these fonts, all from https://fonts.google.com:
+
+| Font | Made by | Licence |
+|---|---|---|
+| Barlow, Barlow Condensed | Jeremy Tribby | SIL Open Font License 1.1 |
+| Libre Baskerville | Impallari Type | SIL Open Font License 1.1 |
+| Playfair Display | Claus Eggers Sørensen | SIL Open Font License 1.1 |
+| UnifrakturCook | j. 'mach' wust | SIL Open Font License 1.1 |
+| Caveat | Impallari Type | SIL Open Font License 1.1 |
+| Special Elite | Astigmatic | Apache License 2.0 |

@@ -12,7 +12,7 @@ const GU={uFogA:{value:new T.Color(.5,.5,.5)},uFogB:{value:new T.Color(.6,.5,.4)
 T.Material.prototype.onBeforeCompile=function(s){Object.assign(s.uniforms,GU)};
 /** Gives one material extra shader code while keeping the shared values. */
 const patch=(m,key,fn)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,GU);fn(s)};m.customProgramCacheKey=()=>key;return m};
-/* ---- changes to three.js shader pieces, so every lit material gets them ---- */
+/* ---- changes to three.js shader pieces, so every lit material gets them. STAGE marks materials of a scene of its own (the briefing room): plain lamps, none of the light stored for the base ---- */
 const CH=T.ShaderChunk;
 /* vRel: position relative to the camera, in world axes. VIEWMODEL things (gun, hands) use their own projection */
 CH.fog_pars_vertex='varying vec3 vRel;\n#ifdef VIEWMODEL\nuniform mat4 uVMP;\n#endif\n';
@@ -42,7 +42,13 @@ if(diffuseColor.a<alphaTest)discard;
 if(!CH.opaque_fragment.includes('#ifdef OPAQUE'))throw new Error('three.js alpha code changed');CH.opaque_fragment=CH.opaque_fragment.replace('#ifdef OPAQUE','#if defined( OPAQUE ) && !defined( SOFT_EDGE )');
 /* the light volume: S = 1 m cells, lamp bounce in rgb and how much sky is visible in a. L = half metre cells, direct lamp light, a = share from outdoor lamps. D = where that light comes from */
 CH.lights_pars_begin=`uniform highp sampler3D uVolS,uVolL,uVolD;uniform vec3 uVolO,uVolR;uniform float uLamp,uAmb,uL0k;uniform vec4 uL0;
-vec4 volS(vec3 p){return texture(uVolS,(p-uVolO)*uVolR);}\n`+CH.lights_pars_begin;
+
+#ifdef STAGE
+vec4 volS(vec3 p){return vec4(0.,0.,0.,1.);}
+#else
+vec4 volS(vec3 p){return texture(uVolS,(p-uVolO)*uVolR);}
+#endif
+`+CH.lights_pars_begin;
 {const a=CH.lights_fragment_begin,i=a.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'),j=a.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )'),spot='getSpotLightInfo( spotLight, geometryPosition, directLight );';if(i<0||j<0||!a.includes(spot))throw new Error('three.js lighting code changed');
 CH.lights_fragment_begin=`vec3 wPos=vRel+cameraPosition,wNg=inverseTransformDirection(nonPerturbedNormal,viewMatrix);
 #ifdef VIEWMODEL
@@ -50,7 +56,13 @@ vec4 vS=volS(cameraPosition);vec3 vq=(cameraPosition-uVolO)*uVolR;
 #else
 vec4 vS=volS(wPos+wNg*(.55+.45*max(wNg.y,0.)));vec3 vq=(wPos+wNg*.42-uVolO)*uVolR;
 #endif
-float gSky=vS.a;vec4 vL=texture(uVolL,vq);vec3 vD=texture(uVolD,vq).xyz*2.-1.;float gLk=mix(1.,uLamp,vL.a);\n`+a.slice(0,i)
+float gSky=vS.a;
+#ifdef STAGE
+vec4 vL=vec4(0.);vec3 vD=vec3(0.);float gLk=0.;
+#else
+vec4 vL=texture(uVolL,vq);vec3 vD=texture(uVolD,vq).xyz*2.-1.;float gLk=mix(1.,uLamp,vL.a);
+#endif
+`+a.slice(0,i)
 +`#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
 getDirectionalLightInfo(directionalLights[0],directLight);
 #ifdef SELFSH
@@ -77,7 +89,7 @@ if(uL0k>0.&&receiveShadow&&gLamp.r+gLamp.g>.002){vec3 ld=uL0.xyz-wPos;float d2=d
 #if defined( RE_Direct )
 if(gLen>.02&&gLamp.r+gLamp.g>.002){directLight.color=gLamp*min(gLen*1.15,1.);directLight.direction=normalize((viewMatrix*vec4(vD,0.)).xyz);directLight.visible=true;RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
 #endif\n`+a.slice(j);
-CH.lights_fragment_begin=CH.lights_fragment_begin.replace(spot,spot+'\n#if UNROLLED_LOOP_INDEX == 0\ndirectLight.color=vec3(0.);\n#endif');}
+CH.lights_fragment_begin=CH.lights_fragment_begin.replace(spot,spot+'\n#if UNROLLED_LOOP_INDEX == 0 && !defined( STAGE )\ndirectLight.color=vec3(0.);\n#endif');}
 CH.lights_fragment_maps=`#if defined( RE_IndirectDiffuse )
 irradiance+=(vS.rgb*vS.rgb*4.*gLk+gLamp*(1.-min(gLen*1.15,1.))*.6+vec3(.010,.011,.013))*(.75+.25*wNg.y);
 #if defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )

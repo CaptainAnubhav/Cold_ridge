@@ -40,7 +40,8 @@ function menuPage(id=''){const was=pageOn;pageOn=id;$('page').hidden=!id;for(con
 const startWord=(a,b)=>{const m=$('m-start'),s=document.createElement('small');s.textContent=b||'';m.replaceChildren(a,...b?[s]:[])};let sureT=0;
 /** What the title screen offers now: Continue only when there is something to continue. */
 function titleMenu(){menuPage();const c=readCP(),b=$('m-cont');b.hidden=!c;if(c)b.querySelector('small').textContent=`Mission ${c.n}: ${MIS[c.n].t}`;clearTimeout(sureT);delete $('m-start').dataset.sure;startWord(c?'New game':'Start game')}
-function newGame(){G.cp=null;startMission(1)}
+function newGame(){const go=seen=>{G.cp=null;/* whoever has seen the scene does not need the story again */startMission(1,false,null,seen?'c0':undefined)};if(window.__bot&&!window.__film)return go();/* the click that starts the scene may capture the mouse for the mission after it */lock();INTRO.play(go)}
+$('m-film').onclick=()=>INTRO.play(()=>{toMenu();menuPage('missions')});
 $('m-cont').onclick=goCP;$('m-start').onclick=e=>{const b=e.currentTarget,c=readCP();if(c&&(c.n>1||c.ok.length)&&!b.dataset.sure){/* a slip of the finger must not cost hours */b.dataset.sure=1;startWord('Start over?','Press again. Your checkpoint will be gone');sureT=setTimeout(()=>{delete b.dataset.sure;startWord('New game')},4500);return}newGame()};
 for(const b of document.querySelectorAll('#nav [data-page]'))b.onclick=()=>menuPage(pageOn==b.dataset.page?'':b.dataset.page);$('back').onclick=()=>menuPage();
 $('quit-no').onclick=()=>menuPage();$('quit-yes').onclick=()=>{/* a page may only close itself when a script opened it, so there is a last page as well */window.close();setTimeout(()=>{if(!window.closed){AC?.suspend?.();$('bye').hidden=false;$('bye-no').focus()}},120)};$('bye-no').onclick=()=>{$('bye').hidden=true;AC?.resume?.();menuPage()};

@@ -4,12 +4,14 @@ const LINES=fileJSON('voice/lines.json'),VOX=new Map();
 /** The sound of a line, or null when there is none. Browsers only allow sound after the first click. */
 function vox(id,keep){if(VOX.has(id))return VOX.get(id);const n=`voice/${id}.mp3`,v=AC&&hasFile(n)?AC.decodeAudioData(fileBytes(n,true).buffer).catch(()=>null):Promise.resolve(null);if(keep&&AC)VOX.set(id,v);return v}
 const DRIVE=k=>{const c=new Float32Array(257);for(let i=0;i<257;i++)c[i]=Math.tanh((i/128-1)*k)/Math.tanh(k);return c};
-/** How a voice reaches the ear. radio: Marsh and the pilot. pa: the base loudspeakers. self: the player. near: someone standing at p. shout: the same, louder and rougher */
+/** How a voice reaches the ear. radio: Marsh and the pilot. pa: the base loudspeakers. self: the player. near: someone standing at p. shout: the same, louder and rougher. room: across a table in a small concrete room. tape: from the speaker of a small recorder */
 function voiceOut(how,p){const o=AC.createGain(),f=(type,hz,g=0,q=.7)=>{const b=AC.createBiquadFilter();b.type=type;b.frequency.value=hz;b.Q.value=q;b.gain.value=g;return b},drive=k=>{const s=AC.createWaveShaper();s.curve=DRIVE(k);return s},chain=(...n)=>n.reduce((a,b)=>(a.connect(b),b));
   if(how=='radio')chain(o,f('highpass',360),f('highpass',360),f('peaking',1700,8,.8),drive(3.2),f('lowpass',3300),f('lowpass',3500),out(null,.50,.02));
   else if(how=='pa'){const a=chain(o,f('highpass',430),f('peaking',1300,7),drive(3.6),f('lowpass',3900)),e=out(null,.42,.9);a.connect(e);for(const[t,g]of[[.19,.5],[.43,.26],[.78,.12]]){const d=AC.createDelay(1),v=AC.createGain();d.delayTime.value=t;v.gain.value=g;chain(a,d,f('lowpass',2600),v,e)}}
   else if(how=='self')chain(o,f('lowshelf',230,3),f('highshelf',5200,-3),out(null,1.05,.05));
   else if(how=='shout')chain(o,f('highpass',240),f('peaking',2100,7),drive(2.6),out(p,3.0,.42));
+  else if(how=='room'){const e=out(null,1.20,.055);chain(o,f('highpass',85),f('peaking',2900,2.2,.8),e);for(const[t,g]of[[.011,.20],[.019,.15],[.031,.11]]){const d=AC.createDelay(.1),v=AC.createGain();d.delayTime.value=t;v.gain.value=g;chain(o,d,f('lowpass',3000),v,e)}}
+  else if(how=='tape')chain(o,f('highpass',330),f('highpass',330),f('peaking',1900,7,.8),drive(2.6),f('lowpass',3500),out(null,.62,.07));
   else chain(o,out(p,1.35,.14));
   return o}
 /* ---- story lines wait in a queue; the subtitle stays as long as the voice speaks ---- */

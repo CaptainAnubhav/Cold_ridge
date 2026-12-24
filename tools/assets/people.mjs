@@ -8,17 +8,10 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { meshopt, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
-import { CACHE, OUT } from './cache.mjs'; import { PEOPLE, MOTION } from './manifest.mjs'; import { openPage, f32 } from './page.mjs'; import { readTGA } from './tga.mjs';
+import { CACHE, OUT } from './cache.mjs'; import { PEOPLE, MOTION, PATCHES as FIX } from './manifest.mjs'; import { openPage, f32 } from './page.mjs'; import { readTGA, cover } from './tga.mjs';
 await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready, MeshoptDecoder.ready]); mkdirSync(OUT + 'people', { recursive: true });
 const S = ['L', 'R'], KEEP = ['Bip01', 'Bip01_Pelvis', 'Bip01_Spine', 'Bip01_Spine1', 'Bip01_Spine2', 'Bip01_Neck', 'Bip01_Head', ...S.flatMap(s => ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0'].map(b => `Bip01_${s}_${b}`))];
 const FING = S.flatMap(s => [0, 1, 2, 3, 4].flatMap(f => ['', 1, 2].map(j => `Bip01_${s}_Finger${f}${j}`)));
-/* patches to cover: [x0,y0,x1,y1, copy-from offset x, y] as fractions of the body texture; hat: same for the head or helmet texture; boots: leather areas */
-const FIX = {
-  trooper: { body: [[.126, .520, .208, .630, -.080, .012], [.798, .524, .876, .632, .078, .012], [.466, .352, .539, .378, 0, -.047], [.553, .920, .584, .954, -.036, 0]], helmet: [[.600, .548, .676, .594, 0, -.052]], boots: [[.05, .43, .24, .49], [.77, .40, .97, .49], [.21, .70, .345, 1], [.665, .70, .80, 1]] },
-  gunner: { body: [[.134, .492, .218, .596, -.086, .02], [.784, .498, .860, .596, .078, .02], [.466, .350, .534, .376, 0, -.047], [.551, .930, .588, .966, -.04, 0]], helmet: [[.600, .548, .676, .594, 0, -.052]], boots: [[.03, 0, .24, .06], [.74, 0, .97, .06], [.20, .70, .40, 1], [.59, .70, .79, 1]] },
-  officer: { body: [[.130, .526, .208, .632, -.078, .01], [.796, .524, .874, .632, .078, .01], [.392, .542, .450, .570, 0, .036], [.484, .583, .524, .622, .045, .01]], head: [[.848, .574, .934, .610, 0, .045]], boots: [[.03, .38, .25, .47], [.75, .38, .95, .47], [.21, .70, .42, 1], [.58, .70, .78, 1]] },
-  sergeant: { body: [[.126, .503, .208, .616, -.078, .012], [.792, .504, .874, .616, .078, .012], [.394, .542, .459, .570, 0, .036], [.533, .536, .611, .570, 0, .042], [.484, .583, .524, .622, .045, .01]], head: [[.852, .574, .928, .610, 0, .045]], boots: [[.21, .69, .42, 1], [.58, .69, .78, 1]] },
-};
 const { browser, page } = await openPage();
 const grab = url => page.evaluate(async url => {
   const o = await X.fbx(url); o.updateMatrixWorld(true); let m; o.traverse(q => { if (q.isSkinnedMesh) m = q }); const g = m.geometry, n = g.attributes.position.count, v = new THREE.Vector3(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), nm = new THREE.Matrix3().getNormalMatrix(m.bindMatrix);
@@ -28,7 +21,6 @@ const grab = url => page.evaluate(async url => {
   return { P: X.b64(P), N: X.b64(N), U: X.b64(new Float32Array(g.attributes.uv.array)), I: X.b64(new Float32Array(g.attributes.skinIndex.array)), W: X.b64(new Float32Array(g.attributes.skinWeight.array)), mat: X.b64(mat), mats: [].concat(m.material).map(q => q.name), bones };
 }, url);
 const img = f => readTGA(readFileSync(f)), CM = .01;
-function cover(t, L) { const { width: w, height: h } = t.info, d = t.data, s = Buffer.from(d); for (const [x0, y0, x1, y1, ox, oy] of L || []) { const X0 = x0 * w | 0, X1 = x1 * w | 0, Y0 = y0 * h | 0, Y1 = y1 * h | 0, DX = ox * w | 0, DY = oy * h | 0, f = 14 * w / 2048; for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const k = Math.min(1, Math.min(x - X0, X1 - x, y - Y0, Y1 - y) / f), a = (y * w + x) * 3, b = ((y + DY) * w + x + DX) * 3; for (let c = 0; c < 3; c++) d[a + c] = d[a + c] * (1 - k) + s[b + c] * k } } return t }
 /* cloth / leather / skin mask from colour and known boot areas */
 function mask(t, kind, boots) { const { width: w, height: h } = t.info, d = t.data, o = Buffer.alloc(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 3, r = d[i], g = d[i + 1], b = d[i + 2], m = Math.max(r, g, b, 1), warm = (r - b) / m; let a = 255; if (kind === 'head') a = warm > .16 && r > g ? 0 : 255; else if (kind === 'body') { const u = x / w, v = y / h; if ((boots || []).some(q => u > q[0] && u < q[2] && v > q[1] && v < q[3]) && warm > .06) a = 128; else if (warm > .30 && r > g * 1.18) a = 0 } o[y * w + x] = a } return o }
 const raw = async (d, info, W, H, ch, soft) => { let p = sharp(d, { raw: { width: info.width, height: info.height, channels: ch } }).resize(W, H); if (soft) p = p.blur(1); p = ch === 1 ? p.extractChannel(0) : p.removeAlpha(); const r = await p.raw().toBuffer({ resolveWithObject: true }); if (r.info.channels !== ch) throw new Error('channels ' + r.info.channels); return r.data };
