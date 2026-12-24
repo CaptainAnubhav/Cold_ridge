@@ -134,6 +134,9 @@ export const CAR = { url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-S
 export const HEADS = {
   ward: { id: 'Male_Adult_08', set: 'Adults', tag: 'm014' },
   marsh: { id: 'Business_Female_04', set: 'Professions', tag: 'f020' },
+  /* Ben Whitaker, as in the game and in the newspaper, and any other soldier. Seen for a few seconds only: small pictures */
+  ben: { id: 'Military_Male_05', set: 'Professions', tag: 'sm022', acu: true, px: [1024, 512] },
+  grunt: { id: 'Military_Male_04', set: 'Professions', tag: 'sm005', px: [1024, 512], shapes: ['AK_25_JawOpen', 'AK_09_EyeBlinkLeft', 'AK_10_EyeBlinkRight'] },
 };
 /** What they wear. Any head fits on any of these. parts: materials of the library model, px: colour and normal pixels. */
 export const CLOTHES = {
@@ -141,7 +144,7 @@ export const CLOTHES = {
   ward_linen: { id: 'Male_Adult_08', set: 'Adults', tag: 'm014', parts: ['body'], px: [1280, 1024], face: 'ward' },
   ward_coat: { id: 'Male_Adult_07', set: 'Adults', tag: 'm013', parts: ['body'], px: [1536, 1024], face: 'ward' },
   ward_ops: { id: 'Police_Male_02', set: 'Professions', tag: 'm158', parts: ['body', 'equipment'], px: [1536, 1024], face: 'ward' },
-  ward_war: { id: 'Military_Male_04', set: 'Professions', tag: 'sm005', parts: ['body', 'equipment', 'helmet'], px: [1024, 1024], acu: true, face: 'ward' },
+  ward_war: { id: 'Military_Male_04', set: 'Professions', tag: 'sm005', parts: ['body', 'equipment', 'helmet'], px: [1024, 1024], acu: true, face: 'ward', /* the night sight in front of the eye */drop: { helmet: [-1, 1, 1.5, 1.748, .10, 1] } },
   marsh_coat: { id: 'Security_Female_01', set: 'Professions', tag: 'f170', parts: ['body', 'pistol'], px: [1280, 1024], face: 'marsh' },
 };
 /** Their motions, for a man and for a woman: name in the game -> [library folder, clip, from second, to second]. Clips from the xy folder travel; the converter takes the travel out and writes the metres of one round behind the name. */

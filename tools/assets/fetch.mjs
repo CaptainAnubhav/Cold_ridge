@@ -21,7 +21,7 @@ if (on('people')) { const R = 'https://raw.githubusercontent.com/microsoft/Micro
 if (on('motion')) for (const id of Object.values(MOTION)) want(`https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/Animations/all_animations_max_motextr_${id}.max.fbx`, `motion/${id.split('/')[1]}.fbx`, 2e6);
 /* the people of the film: heads with face shapes, clothes, and clips that live in three folders */
 if (on('cast')) { const R = 'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/Assets/', person = (id, set, tag, L) => { want(`${R}Avatars/${set}/${id}/Export/${id}_facial.fbx`, `people/${id}/${id}_facial.fbx`, 8e6); for (const t of L) want(`${R}Avatars/${set}/${id}/Textures/${tag}_${t}.tga`, `people/${id}/${tag}_${t}.tga`, 12.6e6) };
-  for (const h of Object.values(HEADS)) person(h.id, h.set, h.tag, ['head_color', 'head_normal', 'head_specular', 'opacity_color']);
+  for (const h of Object.values(HEADS)) person(h.id, h.set, h.tag, h.px ? ['head_color' + (h.acu ? '_acu' : ''), 'head_normal'] : ['head_color', 'head_normal', 'head_specular', 'opacity_color']);
   for (const c of Object.values(CLOTHES)) person(c.id, c.set, c.tag, c.parts.flatMap(k => [`${k}_color${c.acu ? '_acu' : ''}`, `${k}_normal`]));
   for (const M of Object.values(MOVES)) for (const [dir, f] of Object.values(M)) want(`${R}Animations/all_animations_max_motextr_${dir}/${f}.max.fbx`, `motion/${f}.fbx`, 2e6);
   /* only for the photo in the newspaper, see papers.mjs */person('Military_Female_02', 'Professions', 'sf004', ['head_color', 'body_color_acu', 'helmet_color_acu', 'equipment_color_acu']) }

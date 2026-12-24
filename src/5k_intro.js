@@ -22,7 +22,7 @@ class Script{constructor(){Object.assign(this,{t:0,set:null,how:'room',who:{},li
 /* lines without lip movements have their length here, in seconds: voices on the radio and far away */
 const LINELEN={o_t1:.8,o_t2:.8,o_t3:1};
 const INTRO=(()=>{
-const{wob,last,ev,sets:SETS,shots:SHOT,scenes,LIPS}=FILM,_v=V3(),PLAN=['war','house','road','fort','room','leave','flight'];
+const{wob,last,ev,sets:SETS,shots:SHOT,scenes,LIPS}=FILM,_v=V3(),PLAN=['war','house','day','call','road','fort','room','leave','flight'];
 /** The whole screenplay. */
 function direct(){const D=new Script();for(const n of PLAN)if(scenes[n])scenes[n](D);return D.done()}
 /* ---- sets: built before they are needed, thrown away after ---- */
@@ -33,20 +33,20 @@ async function make(n){if(Q[n])return Q[n].p;const q=Q[n]={n,ready:false,dead:fa
 function drop(n){const q=Q[n];if(!q)return;delete Q[n];if(q.ready)q.place.drop();q.dead=true}
 function dropAll(){for(const n in Q)drop(n);FILM.forget()}
 /* builds what is on now, then what comes next, and frees what is not needed for the next minute */
-let busy=null;function supply(t){if(busy)return;const i=last(plan.cuts,t),L=[];for(let k=i;k<plan.cuts.length&&L.length<2;k++)if(!L.includes(plan.cuts[k].set))L.push(plan.cuts[k].set);const soon=new Set(L);for(let k=i;k<plan.cuts.length&&plan.cuts[k].t<t+60;k++)soon.add(plan.cuts[k].set);for(const n in Q)if(!soon.has(n))drop(n);
+let busy=null;function supply(t){if(busy)return;const i=last(plan.cuts,t),L=[];for(let k=i;k<plan.cuts.length&&L.length<3;k++)if(!L.includes(plan.cuts[k].set))L.push(plan.cuts[k].set);const soon=new Set(L);for(let k=i;k<plan.cuts.length&&plan.cuts[k].t<t+60;k++)soon.add(plan.cuts[k].set);for(const n in Q)if(!soon.has(n))drop(n);
  const n=L.find(n=>!Q[n]?.ready);if(!n)return;FILM.hurry=n==L[0];const r=run;busy=make(n).then(()=>{busy=null},e=>{busy=null;/* a story is no reason to keep somebody from playing */console.error(e);if(run===r&&r)stop()})}
 
 /* ---- the picture ---- */
-function camera(t,s,e,P){const u=clamp((t-s.t)/s.d,0,1),k=s.ease?u*u*(3-2*u):u,mix=(a,b)=>{a=ev(a,t);return b?a.map((v,i)=>lerp(v,ev(b,t)[i],k)):a},p=mix(s.p,s.p2),l=mix(s.l,s.l2),h=s.h??1;cam.position.set(p[0]+wob(t*1.7,1)*.010*h,p[1]+wob(t*1.9,2)*.010*h,p[2]+wob(t*1.5,3)*.010*h);_v.set(l[0]+wob(t*1.4,4)*.012*h,l[1]+wob(t*1.6,5)*.012*h,l[2]);
+function camera(t,s,e,P){const u=clamp((t-s.t)/s.d,0,1),k=s.ease?u*u*(3-2*u):u,at=x=>typeof x=='function'?x(t,e):x,mix=(a,b)=>{a=at(a);return b?a.map((v,i)=>lerp(v,at(b)[i],k)):a},p=mix(s.p,s.p2),l=mix(s.l,s.l2),h=s.h??1;cam.position.set(p[0]+wob(t*1.7,1)*.010*h,p[1]+wob(t*1.9,2)*.010*h,p[2]+wob(t*1.5,3)*.010*h);_v.set(l[0]+wob(t*1.4,4)*.012*h,l[1]+wob(t*1.6,5)*.012*h,l[2]);
   if(s.shake){const a=ev(s.shake,t);cam.position.x+=wob(t*19,7)*a;cam.position.y+=wob(t*23,8)*a;_v.x+=wob(t*21,9)*a*1.4;_v.y+=wob(t*17,10)*a*1.4}
-  /* tall screens need a wider lens */const q=clamp(1.5/cam.aspect,1,2.1);cam.fov=2*Math.atan(Math.tan(lerp(s.f,s.f2??s.f,k)*Math.PI/360)*q)*180/Math.PI;cam.near=s.near||.06;cam.far=s.far||P.o.far||30;cam.up.set(Math.sin(s.roll||0),Math.cos(s.roll||0),0);cam.lookAt(_v);cam.updateProjectionMatrix();cam.updateMatrixWorld();
-  const o=s.o===undefined?_v.fromArray(l):typeof s.o=='string'?_v.copy(e[s.o]):_v.fromArray(ev(s.o,t)),z=o.applyMatrix4(cam.matrixWorldInverse).z;P.stage.focus.set(Math.max(.05,-z),s.b??.03,.017)}
+  /* tall screens need a wider lens */const q=clamp(1.5/cam.aspect,1,2.1);cam.fov=2*Math.atan(Math.tan(lerp(s.f,s.f2??s.f,k)*Math.PI/360)*q)*180/Math.PI;cam.near=s.near||.06;cam.far=s.far||P.o.far||30;s.up?cam.up.fromArray(at(s.up)):cam.up.set(Math.sin(s.roll||0),Math.cos(s.roll||0),0);cam.lookAt(_v);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  const o=s.o===undefined?_v.fromArray(l):typeof s.o=='string'?_v.copy(e[s.o]||_v.fromArray(l)):_v.fromArray(at(s.o)),z=o.applyMatrix4(cam.matrixWorldInverse).z;P.stage.focus.set(Math.max(.05,-z),s.b??.03,.017)}
 /** The light in the air of a set: the base has its own, and gets it back when the film is over. */
-function enter(P){const g=P.stage;if(LOOK.stage===g)return;if(LOOK.stage)LOOK.stage.off?.();LOOK.stage=g;GU.uSnow.value=-1;GU.uAmb.value=g.amb;GU.uL0k.value=0;GU.uFogA.value.setRGB(...g.fog[0]);GU.uFogB.value.setRGB(...g.fog[1]);GU.uFogP.value.set(g.fog[2],g.fog[3],g.fog[4],0);g.before=()=>FILM.mirrorPass(P)}
+function enter(P){const g=P.stage;if(LOOK.stage===g)return;if(LOOK.stage)LOOK.stage.off?.();LOOK.stage=g;GU.uSnow.value=-1;GU.uAmb.value=g.amb;GU.uL0k.value=0;GU.uFogA.value.setRGB(...g.fog[0]);GU.uFogB.value.setRGB(...g.fog[1]);GU.uFogP.value.set(g.fog[2],g.fog[3],g.fog[4],0);g.before=()=>FILM.before(P)}
 /** Puts everybody and everything where they are at second t. False while the set is not built yet. */
 function show(t){const c=plan.cuts[last(plan.cuts,t)],q=Q[c.set];if(!q?.ready)return false;const P=q.place,e={},on=[];
  for(const k in P.A){const a=P.A[k],o=a.s.only;a.root.visible=!o||t>=o[0]&&t<o[1];if(a.root.visible){on.push(a);a.pose(t);e[k]=a.eye.clone()}}
- const look=(p,t)=>typeof p=='string'?e[p]:Array.isArray(p)?V3(...p):p(t);for(const a of on){a.gaze(t,look);a.reachFor(t);if(P.tops.length)a.clear(P.tops);a.mien(t)}
+ const look=(p,t)=>typeof p=='string'?e[p]:Array.isArray(p)?V3(...p):p(t);for(const a of on){a.gaze(t,look);a.reachFor(t);if(P.tops.length)a.clear(P.tops);a.mien(t)}/* the cameras follow the eyes where they are now */for(const k in P.A)if(e[k])e[k].copy(P.A[k].see());
  P.shot=c.n;P.cut=c;enter(P);SETS[c.set].things?.(t,P,plan,c);camera(t,c,e,P);for(const f of P.tick)f(t);return true}
 /** For the console and the tests: builds what second t needs, and shows it. */
 async function at(t){plan||=direct();if(!keep)keep={near:cam.near,far:cam.far,fov:cam.fov};FILM.hurry=true;const n=setAt(t);for(const k in Q)if(k!=n)drop(k);await make(n);show(t);return Q[n].place}
@@ -73,7 +73,7 @@ function step(dt){const r=run;if(!r)return;const D=plan;supply(r.t);const n=setA
  else if(l&&l.at!=null&&AC?.state=='running'){const w=l.t+(AC.currentTime-l.at-(AC.outputLatency||0))*(l.rate||1);if(w>l.t+l.d)r.on=null;else dt=clamp(dt+(w-r.t-dt)*.25,0,.25)}
  else{const m=[...r.beds].find(([b])=>b.sync);if(m&&m[1].at!=null&&AC?.state=='running'){const w=m[0].t+AC.currentTime-m[1].at-(AC.outputLatency||0);dt=clamp(dt+(w-r.t-dt)*.25,0,.25)}}
  GU.uTime.value+=dt;const t=r.t+=dt;r.seen+=dt;while(D.cues[r.cue]?.[0]<=t)D.cues[r.cue++][1]();while(D.lines[r.say]?.t<=t)speak(D.lines[r.say++],r);{const n=D.lines[r.say+6];if(n&&AC)vox(n.id,true)}
- /* sound of the place */if(AC)for(const b of D.beds){const on=t>=b.t&&t<b.e,h=r.beds.get(b);if(on&&!h)r.beds.set(b,BEDS[b.n](b,t-b.t));else if(!on&&h){h.stop(b.out??.6);r.beds.delete(b)}else if(h&&b.vol)h.g?.gain.setTargetAtTime(b.vol(t),AC.currentTime,.12)}
+ /* sound of the place */if(AC)for(const b of D.beds){const on=t>=b.t&&t<b.e,h=r.beds.get(b);if(on&&!h)r.beds.set(b,BEDS[b.n](b,t-b.t));else if(!on&&h){h.stop(b.out??.6);r.beds.delete(b)}else if(h&&b.vol){h.g?.gain.setTargetAtTime(b.vol(t),AC.currentTime,.12);if(b.tone)h.lp?.frequency.setTargetAtTime(b.tone(t),AC.currentTime,.05)}}
  /* words: what is said, where we are, who that is */const q=D.lines.findLast(l=>t>=l.t&&t<l.t+l.d+.35&&!l.off);if(q!==r.sub){r.sub=q;const b=document.createElement('b');if(q)b.textContent=q.w;$('sub').replaceChildren(...q?[b,document.createTextNode(' '+LINES[q.id][1].replace(/'/g,'’'))]:[])}
  const c=D.caps.find(c=>t>=c.t&&t<c.t+c.d);if(c!==r.cap){r.cap=c;if(c){const b=document.createElement('b'),i=document.createElement('span');b.textContent=c.a;i.textContent=c.b||'';cap.replaceChildren(b,i);cap.className=c.mid?'mid on':'on'}else cap.classList.remove('on')}
  if(t>=D.end){stop();return}const f=D.fades[last(D.fades,t)],i=D.fades.indexOf(f),was=D.fades[i-1]?.v||0;LOOK.fade=there?lerp(was,f.v,f.d?sst(0,f.d,t-f.t):1):1;if(there)show(t)}
@@ -85,5 +85,5 @@ document.addEventListener('pointerdown',e=>{if(!old()||skipB.contains(e.target)|
 addEventListener('keydown',e=>{if(!run||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(/^(Escape|Enter|NumpadEnter|Space)$/.test(e.code)){e.preventDefault();skip()}else if(e.code=='KeyN'||e.code=='ArrowRight'){e.preventDefault();next()}else if(!/^(Shift|Control|Alt|Meta|Volume|Audio|F\d)/.test(e.code)&&old())nudge()});
 /* the cursor hides when it does not move */let stillT=0;function still(){document.body.classList.remove('still');clearTimeout(stillT);stillT=setTimeout(()=>{if(run)document.body.classList.add('still')},1800)}document.addEventListener('pointermove',()=>{if(run)still()});
 document.addEventListener('visibilitychange',()=>{if(run)document.hidden?AC?.suspend?.():AC?.resume?.()});
-return{direct,at,show,close,play,stop,skip,next,step,make,get run(){return run},get plan(){return plan},/** True while there is nothing to draw yet. */get dark(){return!!run&&!LOOK.stage},get Q(){return Q},SHOT}
+return{direct,at,show,close,play,stop,skip,next,step,make,get run(){return run},get plan(){return plan},/** True while there is nothing to draw yet. */get dark(){return!!run&&!LOOK.stage},get Q(){return Q},SHOT,FILM}
 })();
