@@ -61,14 +61,14 @@ const pathLen=L=>L.reduce((s,p,i)=>i?s+Math.hypot(p[0]-L[i-1][0],p[1]-L[i-1][1])
 /* ---- a person: a head on a body in some clothes, moved by a set of motions ---- */
 const HEADOF={Ward:'ward_head',Marsh:'marsh_head',Whitaker:'ben_head',Soldier:'grunt_head',Pilot:'grunt_head'},FEMALE=new Set(['Marsh']);
 class Actor{
- constructor(name,head,wear,moves,role,o={}){this.name=name;this.s=role;this.root=new T.Group();this.b={};this.eye=V3();this.seed=name=='Ward'?3.1:7.7;/* how far the mouth opens */this.wide=name=='Marsh'?.70:.86;this.wet={value:0};this.soot={value:o.soot||0};this.fire={value:0};this.own=[];const g=LIB.cloneRig(wear.scene);this.root.add(g);
+ constructor(name,head,wear,moves,role,o={}){this.name=name;this.s=role;this.root=new T.Group();this.b={};this.eye=V3();this.miss={L:0,R:0};this.seed=name=='Ward'?3.1:7.7;/* how far the mouth opens */this.wide=name=='Marsh'?.70:.86;this.wet={value:0};this.soot={value:o.soot||0};this.fire={value:0};this.own=[];const g=LIB.cloneRig(wear.scene);this.root.add(g);
   g.updateMatrixWorld(true);g.traverse(q=>{if(/^Bip01/.test(q.name))this.b[q.name.replace('Bip01_','')]=q});/* the eyes sit where this head needs them */head.scene.traverse(q=>{if(/Eye$/.test(q.name)){const b=this.b[q.name.replace('Bip01_','')];if(b){b.position.copy(q.position);b.quaternion.copy(q.quaternion)}}});g.updateMatrixWorld(true);
   const kind=q=>/head|eyes|hair|body|equipment|helmet|pistol/.exec(q.name+' '+q.material.name)?.[0]||'body',take=(q,k)=>{q.frustumCulled=false;q.castShadow=q.receiveShadow=true;const m=q.material=q.material.clone();this.own.push(m);this[k]=q;return m};
   g.traverse(q=>{if(!q.isMesh)return;const k=kind(q),m=take(q,k);if(o.hide?.includes(k))q.visible=false;skinMat(m,'body',this.wet,this.soot);m.side=T.DoubleSide;m.shadowSide=T.FrontSide});
   const H=[];head.scene.traverse(q=>{if(q.isSkinnedMesh)H.push(q)});for(const q of H){const k=kind(q),c=q.clone();c.skeleton=new T.Skeleton(q.skeleton.bones.map(b=>this.b[b.name.replace('Bip01_','')]),q.skeleton.boneInverses);c.bindMatrix=q.bindMatrix.clone();c.bindMatrixInverse=q.bindMatrixInverse.clone();this.root.add(c);const m=take(c,k);
    if(k=='head')skinMat(m,'head',this.wet,this.soot);else if(k=='eyes'){this.own.pop();m.dispose();c.material=eyeMat(q.material.map,name,this.fire);this.own.push(c.material);c.castShadow=false}else{combed(c.geometry);skinMat(m,'hair',this.wet);m.alphaTest=.35;m.alphaToCoverage=true;m.side=T.DoubleSide;if(o.hide?.includes('hair')||this.helmet&&!o.hide?.includes('helmet'))c.visible=false}}
   /* what "forward" is for head and eyes, and how each arm is built */const inv=q=>q.getWorldQuaternion(new T.Quaternion()).invert();this.fwd={};for(const k of['Head','LEye','REye','Spine2'])this.fwd[k]=V3(0,0,1).applyQuaternion(inv(this.b[k]));this.rest={};this.pure={};for(const k in this.b){this.rest[k]=this.b[k].quaternion.clone();this.pure[k]=this.rest[k].clone()}this.hip=this.b.Bip01.position.clone();
-  this.arm={};for(const s of'LR'){const L=['UpperArm','Forearm','Hand'].map(n=>this.b[s+'_'+n]);this.arm[s]={L,F:frame3(L.map(q=>q.getWorldQuaternion(_q).toArray()),L.map(q=>q.getWorldPosition(_v).toArray()),[0,1,2],null)}}
+  this.arm={};for(const s of'LR'){const L=['UpperArm','Forearm','Hand'].map(n=>this.b[s+'_'+n]);this.arm[s]={L,F:frame3(L.map(q=>q.getWorldQuaternion(_q).toArray()),L.map(q=>q.getWorldPosition(_v).toArray()),[0,1,2],null),len:.982*[1,2].reduce((l,e)=>l+L[e].getWorldPosition(V3()).distanceTo(L[e-1].getWorldPosition(_v)),0)}}
   this.leg={};for(const s of'LR'){const L=['Thigh','Calf','Foot'].map(n=>this.b[s+'_'+n]);if(L.every(Boolean))this.leg[s]={L,F:frame3(L.map(q=>q.getWorldQuaternion(_q).toArray()),L.map(q=>q.getWorldPosition(_v).toArray()),[0,1,2],[1,0,0]),w:L[2].getWorldQuaternion(_q).toArray()}}
   /* a clip that travels has the metres of one round behind its name: run@2.110 */this.mix=new T.AnimationMixer(g);this.clips={};for(const c of moves.animations){const[n,v]=c.name.split('@'),q=n=='down'?this.settle(c):c;this.clips[n]={d:c.duration,v:+v||0,a:[q,q.clone()].map(x=>{const a=this.mix.clipAction(x);a.play();a.setEffectiveWeight(0);return a})}}}
  /* sitting down begins beside the chair: turn the clip so that it ends in the chair */
@@ -80,7 +80,13 @@ class Actor{
   const[x,z,y,h=0,tilt=0]=P0;this.root.position.set(x,h,z);this.root.rotation.set(tilt,y,0,'YXZ');
   {const W=this.s.wets;let v=0;for(const q of W)if(t>=q.t)v=lerp(v,q.v,sst(0,q.d,t-q.t));this.wet.value=v}
   /* leaning in: the whole back, from the hips */const N=this.s.leans,j=last(N,t),lu=sst(0,N[j].d,t-N[j].t),v=lerp(N[j-1]?.v||0,N[j].v,lu),ls=lerp(N[j-1]?.s||0,N[j].s,lu);if(Math.abs(v)+Math.abs(ls)>.001)for(const[k,f]of[['Spine',.4],['Spine1',.35],['Spine2',.25]]){this.root.updateMatrixWorld(true);this.turn(this.b[k],_q.setFromAxisAngle(_v.set(Math.cos(y),0,-Math.sin(y)),v*f));if(ls)this.turn(this.b[k],_q.setFromAxisAngle(_v.set(Math.sin(y),0,Math.cos(y)),-ls*f))}
-  this.root.updateMatrixWorld(true);this.see()}
+  this.root.updateMatrixWorld(true);this.see();this.stretch(t)}
+ /** An arm that is too short takes the shoulder along, and then the back: nobody reaches for something and misses it by a hand's breadth. */
+ stretch(t){const G=['L','R'].map(s=>[s,this.want(s,t)]).filter(q=>q[1]&&!q[1].own).map(([s,q])=>({s,k:q.k,p:V3(...q.p).addScaledVector(_v.set(...q.f).normalize(),-.17*q.tip)}));if(!G.length)return;
+  /* turning by w around c moves the shoulder by w x (shoulder - c): this is the w that brings it need metres nearer */const by=(g,c,o)=>{const S=this.arm[g.s].L[0].getWorldPosition(V3()),d=g.p.clone().sub(S),l=d.length(),need=(l-this.arm[g.s].len)*g.k;if(need<=.001)return false;const a=S.sub(c).cross(d.multiplyScalar(1/l)),q=a.lengthSq();if(q>1e-4)o.addScaledVector(a,need/q);return true},go=(k,w,f=1)=>{const l=w.length()*f;if(l>1e-4&&this.b[k])this.turn(this.b[k],_q.setFromAxisAngle(_v.copy(w).normalize(),l))};
+  for(const g of G){let sum=0;for(let n=0;n<4&&sum<.32;n++){const w=V3(),b=this.b[g.s+'_Clavicle'];if(!b||!by(g,b.getWorldPosition(V3()),w))break;w.clampLength(0,Math.min(.14,.32-sum));sum+=w.length();go(g.s+'_Clavicle',w)}}
+  let sum=0;for(let n=0;n<7&&sum<.55;n++){const w=V3(),c=this.b.Spine.getWorldPosition(V3());let any=false;for(const g of G)any=by(g,c,w)||any;if(!any)break;w.clampLength(0,Math.min(.15,.55-sum));sum+=w.length();go('Spine',w,.45);go('Spine1',w,.35);go('Spine2',w,.2)}
+  this.see()}
  /** Finds the middle between the eyes. */
  see(){return this.b.LEye.getWorldPosition(this.eye).add(this.b.REye.getWorldPosition(_v)).multiplyScalar(.5)}
  /** Turns a bone, and everything on it, by a rotation given in room axes. */
@@ -106,10 +112,11 @@ class Actor{
  /* brings the wrist to p with the hand turned to hq. k: how much */
  arm3(s,p,hq,k=1,pole){const A=this.arm[s],side=s=='L'?1:-1,y=this.root.rotation.y;pole||=[side*Math.cos(y)*.8-Math.sin(y)*.3,-.75,-side*Math.sin(y)*.8-Math.cos(y)*.3];const wq=A.L.map(o=>o.getWorldQuaternion(_r).toArray()),wx=A.L.map(o=>o.getWorldPosition(_v).toArray()),W=wq.map(q=>[...q]),X=wx.map(q=>[...q]);reach(W,X,[0,1,2],A.F,p,pole,hq);for(let e=0;e<3;e++)W[e]=ql(wq[e],W[e],k);let par=A.L[0].parent.getWorldQuaternion(_r).toArray();for(let e=0;e<3;e++){A.L[e].quaternion.fromArray(qm(qi(par),W[e]));par=W[e]}A.L[0].updateMatrixWorld(true)}
  legs(t){for(const s of'LR'){const q=this.s.foot(s,t),A=this.leg[s];if(!q||!A)continue;const wq=A.L.map(o=>o.getWorldQuaternion(_r).toArray()),wx=A.L.map(o=>o.getWorldPosition(_v).toArray()),y=q.yaw??this.root.rotation.y;_r.setFromEuler(new T.Euler(q.pitch||0,y,0,'YXZ'));reach(wq,wx,[0,1,2],A.F,q.p,q.pole,qm(_r.toArray(),A.w));let par=A.L[0].parent.getWorldQuaternion(_r).toArray();for(let e=0;e<3;e++){A.L[e].quaternion.fromArray(qm(qi(par),wq[e]));par=wq[e]}A.L[0].updateMatrixWorld(true)}}
- reachFor(t){if(this.s.foot)this.legs(t);for(const s of'LR'){const L=this.s.hands[s];if(!L.length||t<=L[0].a)continue;let q={c:[.25,.45],tip:0,...L[0],k:0};const P=x=>typeof x=='function'?x(t,this):x,m3=(x,y,u)=>{x=P(x);y=P(y);return x.map((v,e)=>lerp(v,y[e],u))},mc=(x,y,u)=>[0,1,2].map(e=>x[e]==null&&y[e]==null?null:lerp(x[e]??.2,y[e]??.2,u));
-   L.forEach((m,i)=>{if(t<=m.a)return;const u=sst(m.a,m.b,t),o={...q,...m};q={...o,k:lerp(q.k,m.k,u),tip:lerp(q.tip,o.tip,u),p:i?m3(q.p,o.p,u):P(o.p),f:i?m3(q.f,o.f,u):P(o.f),n:i?m3(q.n,o.n,u):P(o.n),c:mc(q.c,o.c,u)};if(m.up)q.p[1]+=m.up*Math.sin(u*Math.PI)});
-   if(q.k<.004)continue;const k=q.k,f=V3(...q.f).normalize(),n=V3(...q.n);n.addScaledVector(f,-n.dot(f)).normalize();_m.makeBasis(f,n,V3().crossVectors(f,n));const hq=_q.setFromRotationMatrix(_m).toArray();let p=q.p;this.grip(s,q.c,k);const H=this.arm[s].L[2],was=this.arm[s].L.map(o=>o.quaternion.clone());
-   for(let z=0;z<(q.tip?2:1);z++){if(z)this.arm[s].L.forEach((o,e)=>o.quaternion.copy(was[e])),this.arm[s].L[0].updateMatrixWorld(true);this.arm3(s,p,hq,k,q.pole);if(q.tip&&!z){/* where the tip is, seen from the wrist */this.tip(s,_w,q.ext,q.pad).sub(H.getWorldPosition(_v));p=p.map((v,e)=>v-_w.getComponent(e)*q.tip)}}}}
+/** What hand s has to do at second t, or nothing. own: it holds something that hangs on the body itself */
+ want(s,t){const L=this.s.hands[s];if(!L.length||t<=L[0].a)return null;let q={c:[.25,.45],tip:0,...L[0],k:0};const P=x=>typeof x=='function'?x(t,this):x,m3=(x,y,u)=>{x=P(x);y=P(y);return x.map((v,e)=>lerp(v,y[e],u))},mc=(x,y,u)=>[0,1,2].map(e=>x[e]==null&&y[e]==null?null:lerp(x[e]??.2,y[e]??.2,u));
+   L.forEach((m,i)=>{if(t<=m.a)return;const u=sst(m.a,m.b,t),o={...q,...m};q={...o,k:lerp(q.k,m.k,u),tip:lerp(q.tip,o.tip,u),p:i?m3(q.p,o.p,u):P(o.p),f:i?m3(q.f,o.f,u):P(o.f),n:i?m3(q.n,o.n,u):P(o.n),c:mc(q.c,o.c,u),own:m.own};if(m.up)q.p[1]+=m.up*Math.sin(u*Math.PI)});return q.k<.004?null:q}
+ reachFor(t){if(this.s.foot)this.legs(t);for(const s of'LR'){const q=this.want(s,t);this.miss[s]=0;if(!q)continue;const k=q.k,f=V3(...q.f).normalize(),n=V3(...q.n);n.addScaledVector(f,-n.dot(f)).normalize();_m.makeBasis(f,n,V3().crossVectors(f,n));const hq=_q.setFromRotationMatrix(_m).toArray();let p=q.p;this.grip(s,q.c,k);const H=this.arm[s].L[2],was=this.arm[s].L.map(o=>o.quaternion.clone());
+   for(let z=0;z<(q.tip?2:1);z++){if(z)this.arm[s].L.forEach((o,e)=>o.quaternion.copy(was[e])),this.arm[s].L[0].updateMatrixWorld(true);this.arm3(s,p,hq,k,q.pole);if(q.tip&&!z){/* where the tip is, seen from the wrist */this.tip(s,_w,q.ext,q.pad).sub(H.getWorldPosition(_v));p=p.map((v,e)=>v-_w.getComponent(e)*q.tip)}}/* how far away it stays from where it should be. More than a centimetre or two can be seen */if(k>.97)this.miss[s]=H.getWorldPosition(_v).distanceTo(_w.fromArray(p))}}
  /** Lifts a hand that has sunk into a table top. tops: [x0, x1, z0, z1, height] */
  clear(tops){for(const s of'LR')for(let n=0;n<2;n++){let up=0;for(const[k,x,r]of HANDPTS){const b=this.b[s+k];if(!b)continue;_v.set(x,0,0).applyMatrix4(b.matrixWorld);for(const q of tops)if(_v.x>q[0]&&_v.x<q[1]&&_v.z>q[2]&&_v.z<q[3]&&_v.y<q[4]+r&&_v.y>q[4]-.13)up=Math.max(up,q[4]+r-_v.y)}if(up<.0008)break;const H=this.arm[s].L[2],p=H.getWorldPosition(_v).toArray();p[1]+=up;this.arm3(s,p,H.getWorldQuaternion(_q).toArray())}}
  /** How deep the hands are inside a table top, in metres. For the playtest: it should always be nearly 0. */
@@ -117,7 +124,7 @@ class Actor{
  /** The point ext metres beyond the tip of the index finger, and pad metres under it. */
  tip(s,o,ext=0,pad=0){return o.set(.021+ext,pad,0).applyMatrix4(this.b[s+'_Finger12'].matrixWorld)}
  /** Where the mouth is. */
- mouth(){return this.b.Head.getWorldPosition(_v),this.dir('Head',_w),[this.eye.x+_w.x*.022,this.eye.y-.068+_w.y*.02,this.eye.z+_w.z*.022]}
+ mouth(){const e=this.b.LEye.getWorldPosition(V3()).add(this.b.REye.getWorldPosition(_v)).multiplyScalar(.5);this.dir('Head',_w);const d=_v.set(0,-1,0).addScaledVector(_w,_w.y).normalize();return[e.x+_w.x*.022+d.x*.068,e.y+_w.y*.022+d.y*.068,e.z+_w.z*.022+d.z*.068]}
  /** Puts a thing into a hand: at p, turned by e, both seen from the wrist. */
  hold(s,o,p,e=[0,0,0]){const h=this.b[s+'_Hand'];h.getWorldQuaternion(o.quaternion).multiply(_q.setFromEuler(new T.Euler(...e)));o.position.set(...p).applyMatrix4(h.matrixWorld)}
 }
@@ -126,10 +133,21 @@ class Actor{
 /** A gun that is carried in both hands. keys: from second t on, p [right, up, ahead] of the chest, yaw (to the left) and pitch (up) of the muzzle, roll, d: how long it takes to get there */
 class Carry{
  constructor(role,gun,keys,left=true){Object.assign(this,{gun,keys,H:HOLD[gun],m:new T.Matrix4(),q:new T.Quaternion()});const{g,f=[0,-.02,-.10]}=this.H,w=(v,t,a)=>{this.at(t,a);return _v.set(...v).applyMatrix4(this.m).toArray()},d=(v,t,a)=>{this.at(t,a);return _v.set(...v).applyQuaternion(this.q).toArray()};
-  role.hand('R',-2,-1.99,{p:(t,a)=>w([g[0]+.028,g[1]+.020,g[2]+.088],t,a),f:(t,a)=>d([-.16,-.30,-1],t,a),n:(t,a)=>d([-1,.05,.1],t,a),c:[.55,1.25,.6]});if(left)role.hand('L',-2,-1.99,{p:(t,a)=>w([f[0]-.050,f[1]-.062,f[2]+.070],t,a),f:(t,a)=>d([.62,.22,-.75],t,a),n:(t,a)=>d([.25,1,.1],t,a),c:[.80,.90,.5]})}
+  role.hand('R',-2,-1.99,{p:(t,a)=>w([g[0]+.028,g[1]+.020,g[2]+.088],t,a),f:(t,a)=>d([-.16,-.30,-1],t,a),n:(t,a)=>d([-1,.05,.1],t,a),c:[.55,1.25,.6],own:1});if(left)role.hand('L',-2,-1.99,{p:(t,a)=>w([f[0]-.050,f[1]-.062,f[2]+.070],t,a),f:(t,a)=>d([.62,.22,-.75],t,a),n:(t,a)=>d([.25,1,.1],t,a),c:[.80,.90,.5],own:1})}
  at(t,a){const K=this.keys,i=last(K,t),k=K[i],j=K[i-1]||k,u=sst(0,k.d??.4,t-k.t),y=a.root.rotation.y,L=n=>lerp(j[n]||0,k[n]||0,u),r=lerp(j.p[0],k.p[0],u),h=lerp(j.p[1],k.p[1],u),f=lerp(j.p[2],k.p[2],u);a.b.Spine2.getWorldPosition(_w);_w.x+=-r*Math.cos(y)+f*Math.sin(y);_w.y+=h;_w.z+=r*Math.sin(y)+f*Math.cos(y);this.q.setFromEuler(new T.Euler(L('pitch'),y+Math.PI+L('yaw'),L('roll'),'YXZ'));this.m.compose(_w,this.q,ONE)}
 }
 const ONE=V3(1,1,1);
+/** Something that people hold or pass on: a mug, a flask. It moves along keys, and the hands go with it, so that they never miss it. keys: from second t on it goes to p, turned by r (x, y, z), d seconds long, and up is how high it is lifted on the way. p and r may be functions of the time and the person */
+class Thing{
+ constructor(keys){Object.assign(this,{keys,m:new T.Matrix4(),q:new T.Quaternion(),p:V3()})}
+ at(t,a){const K=this.keys,i=last(K,t),k=K[i],j=K[i-1],P=x=>typeof x=='function'?x(t,a):x,u=j?sst(0,k.d||.001,t-k.t):1,e=k=>new T.Euler(...P(k.r||[0,0,0]),'YXZ');this.p.fromArray(P(k.p));this.q.setFromEuler(e(k));if(u<1){this.p.lerp(_w.fromArray(P(j.p)),1-u);this.q.slerp(_r.setFromEuler(e(j)),1-u);this.p.y+=(k.up||0)*Math.sin(u*Math.PI)}return this.m.compose(this.p,this.q,ONE)}
+ /** What a hand has to do to stay where it is on this thing: g is p, f and n as the thing sees them, everything else as in Role.hand */
+ by(g,o={}){const dir=v=>(t,a)=>{this.at(t,a);return V3(...v).applyQuaternion(this.q).toArray()};return{c:[.75,.8,.35],...g,...o,p:(t,a)=>V3(...g.p).applyMatrix4(this.at(t,a)).toArray(),f:dir(g.f),n:dir(g.n)}}
+ /** Moves o, a thing in the picture. */
+ put(o,t,a){this.at(t,a);o.position.copy(this.p);o.quaternion.copy(this.q)}
+}
+/** A hand around something round and upright. ang: on which side the palm is, in degrees from +x to +z. y: how high. r: how thick it is. far: from the wrist to where the fingers bend */
+const wrap=(s,ang,y,r,far=.085,pad=.012)=>{const a=ang*Math.PI/180,k=s=='R'?1:-1,n=[-Math.cos(a),0,-Math.sin(a)],f=[k*Math.sin(a),0,-k*Math.cos(a)];return{f,n,p:[-far*f[0]-(r+pad)*n[0],y,-far*f[2]-(r+pad)*n[2]]}};
 
 /* ---- files shared by several sets: people and things ---- */
 const FILES=new Map();const file=n=>{let f=FILES.get(n);if(!f)FILES.set(n,f=(async()=>{await rest();modelTex=LITE?1024:0;return loadModel('cast/'+n+'.glb',true)})());return f};
@@ -271,6 +289,6 @@ const FACES={DRY:{AK_05_BrowOuterUpRight:.45,AK_37_MouthPressRight:.25,AK_44_Mou
  FEAR:{wide:1,AK_21_EyeWideLeft:.85,AK_22_EyeWideRight:.85,AK_03_BrowInnerUp:.7,AK_25_JawOpen:.10},PAIN:{AK_01_BrowDownLeft:.7,AK_02_BrowDownRight:.7,AK_19_EyeSquintLeft:.6,AK_20_EyeSquintRight:.6,AK_25_JawOpen:.08},SHUT:{shut:1,AK_01_BrowDownLeft:.15,AK_02_BrowDownRight:.15},TENSE:{AK_01_BrowDownLeft:.42,AK_02_BrowDownRight:.42,AK_36_MouthPressLeft:.3,AK_37_MouthPressRight:.3,AK_19_EyeSquintLeft:.15,AK_20_EyeSquintRight:.15}};
 /** Where something is that is pushed around: a start, then moves from second a to b. */
 function moved(M,t){let{p,r}=M[0];for(let i=1;i<M.length;i++){const m=M[i];if(t<=m.a)break;const x=clamp((t-m.a)/(m.b-m.a),0,1),u=m.out?1-(1-x)**2:x*x*(3-2*x);p=p.map((v,e)=>lerp(v,m.p[e],u));r=lerp(r,m.r,u)}return{p,r}}
-return{LIPS,DROPS,file,Role,Actor,Carry,Place,Puffs,Rain,flakes,dome,halo,beam,wetGround,before,rainPane,rainGlass,cvs,packed,staged,hash,wob,last,ev,rest,forget,moved,along,pathLen,...FACES,set hurry(v){hurry=v},
+return{LIPS,DROPS,file,Role,Actor,Carry,Thing,wrap,Place,Puffs,Rain,flakes,dome,halo,beam,wetGround,before,rainPane,rainGlass,cvs,packed,staged,hash,wob,last,ev,rest,forget,moved,along,pathLen,...FACES,set hurry(v){hurry=v},
  /** The sets by name, and the scenes in the order in which they are played. */sets:{},shots:{},scenes:{}}
 })();
