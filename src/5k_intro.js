@@ -58,7 +58,7 @@ function show(t,c=plan.cuts[last(plan.cuts,t)]){const q=Q[c.set];if(!q?.ready)re
 async function at(t,film='open'){if(plan&&plan.film!=film){dropAll();plan=null}plan||=direct(film);if(!keep)keep={near:cam.near,far:cam.far,fov:cam.fov};FILM.hurry=true;const n=setAt(t);for(const k in Q)if(k!=n)drop(k);await make(n);show(t);return Q[n].place}
 let keep=null;
 /* soft: the last picture is still wanted */
-function close(soft){LOOK.stage=null;LOOK.fade=LOOK.mix=LOOK.thaw=0;LOOK.snap=true;if(!plan)return;dropAll();if(keep){Object.assign(cam,keep);keep=null}cam.up.set(0,1,0);cam.updateProjectionMatrix();for(const k of soft?['fin','df']:['fin','df','old'])RT[k].setSize(4,4);plan=null}
+function close(soft){LOOK.stage=null;LOOK.fade=LOOK.mix=LOOK.thaw=0;LOOK.snap=true;if(!plan)return;dropAll();if(keep){Object.assign(cam,keep);keep=null}cam.up.set(0,1,0);cam.updateProjectionMatrix();for(const k of soft?['fin','df','sd']:['fin','df','old','sd'])RT[k]?.setSize(4,4);plan=null}
 /** Builds the first set of a film while somebody is still reading the menu, so that it can begin at once. */
 function prepare(film='open'){if(run||plan)return;plan=direct(film);plan.early=true;supply(0)}
 /** Somebody goes on with a mission instead. */
