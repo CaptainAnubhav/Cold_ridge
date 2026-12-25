@@ -89,6 +89,26 @@ async function story() {
   } catch (e) { return { text: 'Story check could not run', errors: [e.stack || String(e)], ok: false }; }
   finally { await browser.close(); }
 }
+/** The last stand: the ground opens in three places, men of different kinds come up one after another, and a checkpoint shuts everything again. */
+async function stand() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.on('pageerror', e => errors.push(e.stack || String(e)));
+    await page.addInitScript('window.__bot=1'); await page.addInitScript(d => localStorage.setItem('coldridge.diff', d), diff); await page.goto(pathToFileURL(file).href); await page.waitForFunction(() => window.GAME, null, { timeout: 120000 });
+    const r = await page.evaluate(diff => {
+      window.AudioContext = window.webkitAudioContext = undefined; window.requestAnimationFrame = () => 0; const A = GAME, G = A.G, P = A.P, bad = [], step = n => { for (let i = 0; i < n; i++) A.step(1 / 30) };
+      A.startMission(3, true); step(2); const H = A.W.hatch, light = () => A.GU.uVolL.value.image.data.reduce((a, b) => a + b, 0), over = (h, side) => { const q = [h.at(-3.2, 0), h.at(3.2, 0)], p = A.findPath(...q[0], ...q[1]); if (!p) return false; let was = q[0]; return p.some(to => { const from = was; was = to; for (let k = 0; k <= 24; k++) { const [a, b] = h.loc(from[0] + (to[0] - from[0]) * k / 24, from[1] + (to[1] - from[1]) * k / 24); if (Math.abs(a) < .9 && Math.abs(b) < 2.2) return true } }) };
+      const lit = light(), shut = when => { if (H.some(h => h.open || h.on || h.col.some(b => !b.off))) bad.push('a hatch is open ' + when); if (H.some(h => Math.abs(A.terr(h.x, h.z)) > .3)) bad.push('a hole in the ground ' + when); if (light() != lit) bad.push('light from below ' + when) }; if (H.length < 3) bad.push('fewer than three hatches'); shut('from the start');
+      for (const e of G.enemies) { e.dead = true; e.sol.root.visible = false; if (e.src >= 0) G.gone.add(e.src) } for (const o of A.objs) if (/fuel|radar|gate/.test(o.id)) o.ok = true; A.openDoor('north'); P.pos.set(20, 0, -96); step(2); A.saveCP(); P.pos.set(20, 0, -108);
+      const came = []; let t = 0, holes = 0; for (; t < 62 && G.heli?.st != 'wait'; t += 1 / 30) { P.hp = 100; P.pos.set(20, 0, -106); step(1); for (const e of G.enemies) { if (!e.hatch) continue; let c = came.find(c => c.e === e); if (!c) came.push(c = { e, t, h: H.indexOf(e.out.h), wear: e.wear }); if (!e.out) c.up ??= t; if (e.dead) continue; /* he stands on the snow, not in it and not under it */if (c.up && Math.abs(e.pos.y) > .3) holes++; if (c.up && t - c.up > 4) A.damage(e, 999, A.V3(0, 0, 1)) } if (t > 12 && !came.over) { came.over = true; if (H.some(over)) bad.push('soldiers walk across an open hatch') } }
+      const min = { easy: 7, normal: 12, hard: 16 }[diff], men = came.filter(c => c.wear != 'royce'), gap = Math.max(...came.slice(1).map((c, i) => c.t - came[i].t));
+      if (G.heli?.st != 'wait') bad.push('the helicopter does not come'); if (came.length < min) bad.push(`only ${came.length} soldiers came`); if (new Set(came.map(c => c.h)).size < 3) bad.push('not every hatch is used'); if (men.some((c, i) => i && c.wear == men[i - 1].wear)) bad.push('two alike in a row'); if (new Set(men.map(c => c.wear)).size < 5) bad.push('too few kinds of soldiers'); if (came.some(c => !c.up && !c.e.dead && t - c.t > 9)) bad.push('one is stuck on the stairs'); if (holes) bad.push('soldiers sink into the ground'); if (gap > 9) bad.push(`nobody comes for ${gap.toFixed(0)} s`); if (!came.some(c => c.wear == 'royce')) bad.push('Colonel Royce does not come');
+      G.mode = 'dead'; P.hp = 0; A.goCP(); step(2); shut('after a checkpoint'); if (G.enemies.some(e => e.hatch && !e.dead)) bad.push('soldiers are left after a checkpoint'); if (!H.every(over)) bad.push('no way across a shut hatch');
+      return { bad, n: came.length, gap } }, diff);
+    return { text: `The last stand, ${r.n} soldiers out of the ground, never more than ${r.gap.toFixed(1)} s apart: ` + (r.bad.length ? 'NO, ' + r.bad.join('; ') : 'yes'), errors, ok: !r.bad.length && !errors.length };
+  } catch (e) { return { text: 'The last stand could not run', errors: [e.stack || String(e)], ok: false }; }
+  finally { await browser.close(); }
+}
 async function title() {
   const args = ['--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])]; let browser; try { browser = await chromium.launch({ channel: 'chromium', args }) } catch { browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args }) }
   try {
@@ -151,7 +171,7 @@ async function beginner(mission) {
   } catch (e) { return { text: `Beginner in mission ${mission}: could not run`, errors: [e.stack || String(e)], ok: false }; }
   finally { await browser.close(); }
 }
-/* `npm run playtest -- film draw` runs only these parts */const PARTS = { draw: [draw], aim: [aim], story: [story], title: [title], film: [...['open', 'ride', 'haul', 'free'].map(n => () => film(n)), live], beginner: [1, 2, 3].map(m => () => beginner(m)), bot: [['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(a => () => play(a)) }, some = process.argv.slice(2).filter(a => PARTS[a]);
+/* `npm run playtest -- film draw` runs only these parts */const PARTS = { draw: [draw], aim: [aim], story: [story, stand], title: [title], film: [...['open', 'ride', 'haul', 'free'].map(n => () => film(n)), live], beginner: [1, 2, 3].map(m => () => beginner(m)), bot: [['Can be finished (no damage)', true], ['Fair fight 1', false], ['Fair fight 2', false], ['Fair fight 3', false]].map(a => () => play(a)) }, some = process.argv.slice(2).filter(a => PARTS[a]);
 const all = await Promise.all((some.length ? some : Object.keys(PARTS)).flatMap(n => PARTS[n]).map(async f => { const t = Date.now(), r = await f(); return { ...r, s: Math.round((Date.now() - t) / 1000) } }));
 const errors = [...new Set(all.flatMap(r => r.errors))]; for (const r of all) console.log(`${r.text} (${r.s} s)`);
 if (errors.length) console.log('PAGE ERRORS\n' + errors.join('\n'));

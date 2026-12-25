@@ -40,4 +40,6 @@ const FLAT=[];
 /** Metres to the level ground of the base, 0 on it. */
 const offMap=(x,z)=>{let m=1e9;for(const r of FLAT){const dx=Math.max(r[0]-x,x-r[1],0),dz=Math.max(r[2]-z,z-r[3],0);m=Math.min(m,Math.hypot(dx,dz))}return m};
 const hills=(x,z,d)=>19*sst(0,95,d)*(.4+nz(x*.004+.3,z*.004)*1.1)+sst(0,14,d)*(nz(x*.013,z*.013+.4)*5-1.6)+Math.max(0,d-90)*.12*nz(x*.003,z*.003+.2);
-function terr(x,z){const d=offMap(x,z);if(d<=0)return 0;return BASE.hill?BASE.hill(x,z,d):BASE.cliff?cliffH(x,z,d):hills(x,z,d)}
+/** Open hatches in the ground, see 3ac_hatch.js. */
+const PITS=[];
+function terr(x,z){const d=offMap(x,z);if(d<=0){for(const h of PITS)if(h.on&&x>h.r[0]&&x<h.r[2]&&z>h.r[1]&&z<h.r[3])return h.deep(x,z);return 0}return BASE.hill?BASE.hill(x,z,d):BASE.cliff?cliffH(x,z,d):hills(x,z,d)}

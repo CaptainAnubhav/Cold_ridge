@@ -42,6 +42,10 @@ const LOOK={ao:!LITE,rays:!LITE,hurt:0,fade:0,mix:0,thaw:0,snap:true,stage:null}
 /** The last picture of a film (RT.old, LOOK.thaw = 1) melts into the game. */
 function thaw(dt){if(!(LOOK.thaw>0)||LOOK.stage)return;LOOK.thaw=Math.max(0,LOOK.thaw-dt/1.1);LOOK.mix=sst(0,1,LOOK.thaw);if(!LOOK.thaw)RT.old.setSize(4,4)}
 /** Draws the picture. to: into RT.old instead of onto the screen. LOOK.mix: how much of RT.old shines through, 0 to 1 */
+/** Draws things once where nobody sees them. What comes up for the first time in the middle of a fight would hold the game for a moment. */
+function warmUp(...L){const M=RT.main,{type,format,colorSpace}=M.texture,t=new T.WebGLRenderTarget(8,8,{type,format,colorSpace,generateMipmaps:false,samples:M.samples,depthBuffer:true}),eye=new T.PerspectiveCamera(170,1,.01,1e4),undo=[],put=(o,k,v)=>{const w=o[k];undo.push(()=>o[k]=w);o[k]=v},see=o=>{o.layers.enable(6);undo.push(()=>o.layers.disable(6))};if(M.depthTexture)t.depthTexture=new T.DepthTexture(8,8,M.depthTexture.type);eye.layers.set(6);
+ scene.traverseVisible(o=>{if(o.isLight)see(o)});for(const g of L)g.traverse(o=>{put(o,'visible',true);if(o.isMesh||o.isSprite){see(o);put(o,'frustumCulled',false)}});/* the shadows belong to the real picture */put(R3.shadowMap,'autoUpdate',false);put(R3.shadowMap,'needsUpdate',false);
+ R3.setRenderTarget(t);R3.render(scene,eye);R3.setRenderTarget(null);for(const f of undo.reverse())f();t.depthTexture?.dispose();t.dispose()}
 function render(to=null){const st=LOOK.stage,en=st||env;if(!st){aimSun();sky.position.copy(cam.position)}const now=performance.now()/1000,dt=Math.min(.2,Math.max(.001,now-exT));exT=now;
   /* sets of the film draw their puddles first */const undo=st?.before?.();R3.setRenderTarget(RT.main);R3.setClearColor(0,1);R3.clear();R3.render(st?st.scene:scene,cam);undo?.();
   const th=Math.tan(cam.fov*Math.PI/360);uP.value.set(cam.near,cam.far,th*cam.aspect,th);SNOWF.material.uniforms.px.value=ppH/th/2;

@@ -111,6 +111,7 @@ export const PEOPLE = {
   trooper: { id: 'Military_Male_04', tag: 'sm005', color: ['body_color_acu', 'equipment_color_acu', 'head_color', 'helmet_color_acu'], normal: ['body_normal', 'equipment_normal', 'head_normal', 'helmet_normal'] },
   gunner: { id: 'Military_Male_03', tag: 'sm004', color: ['body_color_acu', 'equipment_color_acu', 'head_color', 'helmet_color_acu', 'pistol_color'], normal: ['body_normal', 'equipment_normal', 'head_normal', 'helmet_normal'] },
   officer: { id: 'Military_Male_02', tag: 'sm024', color: ['body_color_acu', 'head_color_acu'], normal: ['body_normal', 'head_normal'] },
+  sergeant: { id: 'Military_Male_05', tag: 'sm022', color: ['body_color_acu', 'head_color_acu'], normal: ['body_normal', 'head_normal'] },
 };
 
 /** Motion-captured clips from Rocketbox. key = clip name in the game. Clips that travel live in the library's xy folder. */

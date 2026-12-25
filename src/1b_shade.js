@@ -89,7 +89,8 @@ if(uL0k>0.&&receiveShadow&&gLamp.r+gLamp.g>.002){vec3 ld=uL0.xyz-wPos;float d2=d
 #if defined( RE_Direct )
 if(gLen>.02&&gLamp.r+gLamp.g>.002){directLight.color=gLamp*min(gLen*1.15,1.);directLight.direction=normalize((viewMatrix*vec4(vD,0.)).xyz);directLight.visible=true;RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
 #endif\n`+a.slice(j);
-CH.lights_fragment_begin=CH.lights_fragment_begin.replace(spot,spot+'\n#if UNROLLED_LOOP_INDEX == 0 && !defined( STAGE )\ndirectLight.color=vec3(0.);\n#endif');}
+CH.lights_fragment_begin=CH.lights_fragment_begin.replace(spot,spot+'\n#if UNROLLED_LOOP_INDEX == 0 && !defined( STAGE )\ndirectLight.color=vec3(0.);directLight.visible=false;\n#endif');
+/* a lamp that is off, or that does not reach this spot, costs next to nothing */const re=/(RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);)/g,k=CH.lights_fragment_begin.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'),top=CH.lights_fragment_begin.slice(0,k);if((top.match(re)||[]).length!=2)throw new Error('three.js lighting code changed');CH.lights_fragment_begin=top.replace(re,'if ( directLight.visible ) $1')+CH.lights_fragment_begin.slice(k)}
 CH.lights_fragment_maps=`#if defined( RE_IndirectDiffuse )
 irradiance+=(vS.rgb*vS.rgb*4.*gLk+gLamp*(1.-min(gLen*1.15,1.))*.6+vec3(.010,.011,.013))*(.75+.25*wNg.y);
 #if defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )
