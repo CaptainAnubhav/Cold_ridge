@@ -10,7 +10,8 @@ function quilt(P,x0,x1,z0,z1,up,c){const g=new T.PlaneGeometry(x1-x0,z1-z0,70,70
 const LIGHT={
  /* cold morning light from the window */bed:{key:[0xa6c3ec,78,[-4.4,2.75,.75],[.3,.55,-1.0],.42,.35],map:[0x8ba5cc,4.6,[1.6,2.2,1.6],[.3,.8,-1.2],.8,.9],rimW:[0xb4ceF4,16,[-2.0,2.2,-.2],[.3,1.0,-1.3],.7,.8],bounce:[0x8fa9cf,1.1,[-1.4,1.1,.2]],sky:['#74869f','#3a3f48',1.25]},
  edge:{key:[0xa6c3ec,96,[-4.4,2.6,.55],[.1,.75,-.8],.42,.35],map:[0x8aa3c8,.9,[-1.6,1.0,.9],[0,1.1,-.8],.7,.9],rimW:[0xb4cef4,10,[-2.0,2.0,-1.8],[0,1.1,-.8],.7,.8],bounce:[0x8fa9cf,1.0,[-1.2,.5,.2]],sky:['#74869f','#30353d',.95]}};LIGHT.photo={...LIGHT.edge,map:[0xd3dff2,2.6,[-.15,1.25,-.95],[-.74,.74,-1.6],.6,.8]};
-const RIGOF={wake:'bed',up:'bed',clock:'bed',edge:'edge',tense:'edge',photo:'photo'};
+/* from behind he is more than a black shape */LIGHT.back={...LIGHT.edge,bounce:[0x8fa9cf,3.4,[1.5,2.1,-.9]],sky:['#8093ae','#3a404a',1.5]};
+const RIGOF={wake:'bed',up:'bed',clock:'bed',edge:'back',tense:'edge',photo:'photo'};
 FILM.sets.house={o:{far:40,stage:{key:.18,amb:.7,sat:.92,con:1.03,tintS:new T.Color('#9ab2d6'),tintH:new T.Color('#fff4e6'),fog:[[.05,.06,.075],[.05,.06,.075],.004,.05,0]}},
 async build(P,R,D){const w=(...a)=>P.w(...a),WALL=[.98,1.02,1.08],o=D.house;await P.props('nightstand','alarm','pipelamp','frame');
  /* ---- the bedroom ---- */
@@ -34,7 +35,7 @@ FILM.shots.house={
  wake:{p:[-.02,1.12,-1.18],l:(t,e)=>[e.w.x,e.w.y,e.w.z+.02],f:22,f2:17,d:2,o:'w',b:.045,h:1.4},
  up:{p:[-.62,1.18,.62],l:[.30,1.10,-1.2],p2:[-.55,1.17,.45],f:33,d:4,o:'w',b:.030,h:1.5},
  clock:{p:[-.24,.86,-1.06],l:[-.50,.71,-1.60],p2:[-.28,.84,-1.12],f:22,d:3,o:[-.49,.69,-1.58],b:.05,near:.03},
- edge:{p:[1.86,1.28,-.30],l:[-.6,1.05,-.62],p2:[1.66,1.26,-.36],f:42,d:7,o:'w',b:.012},
+ /* from behind. His head is in front of the window: against the wall it would be lost in the dark */edge:{p:[1.86,1.26,-1.22],l:[-.6,1.12,-.92],p2:[1.62,1.25,-1.17],f:40,d:7,o:'w',b:.012},
  tense:{p:[-1.02,1.06,-.32],l:(t,e)=>[e.w.x,e.w.y-.02,e.w.z],p2:[-.78,1.07,-.45],f:28,d:7,o:'w',b:.045},
  photo:{p:[-.42,.84,-1.24],l:[-.725,.745,-1.585],p2:[-.46,.83,-1.285],f:27,d:3,o:[-.72,.75,-1.61],b:.05,near:.03}};
 /* ---- six o'clock ---- */
