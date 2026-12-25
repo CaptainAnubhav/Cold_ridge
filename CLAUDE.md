@@ -29,7 +29,7 @@ Files in `src/` are joined in name order into one block scope. There are no impo
 - `5c_title.js`: title lettering, menu pages, the maps of the bases (`PLACES`, `showBase`), `newGame`. `5l_ward.js`: Jack Ward on the title screen.
 - `5d_film.js`: what the films are made of (`FILM`): `Actor` (a person: walks, looks, speaks, holds things), `Role` (what a person does and when), `Place` (a set with its lamps), rain, snow, fire, smoke, sky. Everything follows from the time alone, so any second can be shown on its own.
 - `5e_war.js` to `5j_flight.js`: the scenes of the opening film, each with its set (`FILM.sets`), cameras (`FILM.shots`) and screenplay (`FILM.scenes`). `5jb_ride.js`, `5jc_haul.js`: the films on the way to the second and third base.
-- `5k_intro.js`: the player (`INTRO`). In the console, `await INTRO.at(62)` shows second 62 of the opening film and `await INTRO.at(5,'ride')` second 5 of the ride. The film hints at who sold the route but never says it: the player learns that in missions 1 and 2.
+- `5k_intro.js`: the player (`INTRO`). It builds each set while the one before it is on, and draws it once out of sight (`rehearse`), so that the film does not stall at a cut: a set must build everything it will ever show in `build`. In the console, `await INTRO.at(62)` shows second 62 of the opening film and `await INTRO.at(5,'ride')` second 5 of the ride. The film hints at who sold the route but never says it: the player learns that in missions 1 and 2.
 - `6_main.js`: input (mouse, keyboard, touch), HUD, map, menus, automatic picture size (`adapt`), main loop. Exposes `window.GAME` for tests.
 - `tools/bot.js` plays well, `tools/beginner.js` plays like a beginner. `window.__bot=1` before loading skips title cards and films; add `__film=1` to get the films, `__full=1` for full graphics, `__lite=1` for phone graphics.
 
@@ -40,6 +40,7 @@ Files in `src/` are joined in name order into one block scope. There are no impo
 - Doorways need at least 1.8 m or the 1 m navigation grid closes them.
 - All bases share the same limits: guards walk within x -92 to 92 and z -130 to 126, baked light covers the same area up to 8 m, the map shows x -100 to 100 and z -134 to 128.
 - A shared shader value in `GU` must not have the name of one in a film shader: the film sets replace values of the same name.
+- A shape whose geometry lacks something that its material reads turns black or vanishes without an error; the playtest looks for this. Snow with a ragged edge (`EDGEM`) needs the attribute `aEd`, plain snow is `DRIFTM`.
 - Every feature must work with both mouse and touch controls.
 - Guns, characters and names are original. Do not add real brands or other games' assets. Characters have English names.
 - Every outside asset needs its source and licence in `assets/CREDITS.md`. People in the films are library models: never copy the face of a real person.
