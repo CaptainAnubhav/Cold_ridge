@@ -7,7 +7,7 @@ const OUTFIT={
   royce:{body:['officer'],uni:'#1d2226',kit:'#16191c',hat:'#6e1f1a',boot:'#0f0d0b',mask:0,big:1.04},
   officer:{body:['officer'],uni:'#3b4038',kit:'#3b4038',hat:'#3b4038',boot:'#16130f',mask:0},
   heavy:{body:['gunner'],uni:'#2e3134',kit:'#1d1f21',hat:'#232527',boot:'#151413',mask:1,big:1.07},
-  prisoner:{body:['sergeant'],uni:'#77765c',kit:'#77765c',hat:'#77765c',boot:'#4b4033',mask:0}};
+  /* Whitaker brings his own body: 5m_ben.js */prisoner:{}};
 /** Where hands and shoulder touch each gun, in the gun's own space (muzzle towards -z). g grip, f front hand, b butt */
 const HOLD={kestrel:{g:[0,-.072,.112],f:[0,.004,-.25],b:[0,-.012,.362]},hammer:{g:[0,-.072,.112],f:[0,.004,-.24],b:[0,-.012,.362]},longbow:{g:[0,-.082,.15],f:[0,-.020,-.18],b:[0,-.030,.438]},wasp:{g:[0,-.066,.086]}};
 /** Vector and rotation maths on plain arrays, and the solver that bends an arm or leg to reach a point. Shared by soldiers and the first-person hands. */
@@ -33,7 +33,7 @@ const Soldier=await(async()=>{
 const PAR=[-1,0,1,2,3,4,5,5,7,8,9,2,11,12,13,5,15,16,17,2,19,20,21],NB=23,LIMB={al:[8,9,10],ar:[16,17,18],ll:[11,12,13],lr:[19,20,21]};
 const{add,sub,mul,dot3,crs,len,nrm,mix3,qm,qi,qv,qa,RX,RY,RZ,qn,ql,turn,face,reach,frame3}=RIG3;
 /* ---- models ---- */
-modelTex=LITE?1024:0;const MODEL={};await Promise.all([...new Set(Object.values(OUTFIT).flatMap(o=>o.body))].map(async n=>{const s=(await loadModel(`people/${n}.glb`)).scene;s.updateMatrixWorld(true);let sk;s.traverse(m=>{if(m.isSkinnedMesh&&m.name.startsWith('lod0'))sk=m});
+modelTex=LITE?1024:0;const MODEL={};await Promise.all([...new Set(Object.values(OUTFIT).flatMap(o=>o.body||[]))].map(async n=>{const s=(await loadModel(`people/${n}.glb`)).scene;s.updateMatrixWorld(true);let sk;s.traverse(m=>{if(m.isSkinnedMesh&&m.name.startsWith('lod0'))sk=m});
   const b=sk.skeleton.bones,off=b.map(q=>q.position.toArray()),lq=b.map(q=>q.quaternion.toArray()),W=[],X=[];for(let i=0;i<NB;i++){const p=PAR[i];W[i]=p<0?lq[i]:qm(W[p],lq[i]);X[i]=p<0?off[i]:add(X[p],qv(W[p],off[i]))}
   const F={};for(const k in LIMB)F[k]=frame3(W,X,LIMB[k],k[0]=='l'?[1,0,0]:null);
   const mat=sk.material,D=b[0].matrixWorld.clone().multiply(sk.skeleton.boneInverses[0]);MODEL[n]={scene:s,off,lq,W,X,F,D,map:mat.map,nor:mat.normalMap}}));modelTex=LITE?1024:0;
@@ -53,18 +53,19 @@ const MO=fileJSON('people/motion.json'),raw=new Int16Array(Uint8Array.from(atob(
 const pose=(c,p,swing)=>{let x=swing?(1-Math.abs(((p%1+1)%1)*2-1))*(c.n-1):(((p+c.at)%1+1)%1)*c.n;const i=Math.min(Math.floor(x),c.n-1),j=swing?Math.min(i+1,c.n-1):(i+1)%c.n,k=x-i;return{q:c.f[i].map((a,b)=>ql(a,c.f[j][b],k)),h:lerp(c.h[i],c.h[j],k)}};
 const blend=(A,B,k)=>k<=.001?A:k>=.999?B:{q:A.q.map((a,i)=>ql(a,B.q[i],k)),h:lerp(A.h,B.h,k)};
 /* line the walks up so that 0 is always the left foot reaching forward */
-const GAIT=['stroll','walk','walkfast','jog','run'].map(k=>CLIP[k]);for(const c of[...GAIT,CLIP.hurt]){const M=MODEL.trooper;let best=-9;for(let i=0;i<c.n;i++){const W=[],X=[];for(const b of[0,1,2,11,12,13,19,20,21]){const p=PAR[b];W[b]=p<0?c.f[i][b]:qm(W[p],c.f[i][b]);X[b]=p<0?[0,0,0]:add(X[p],qv(W[p],M.off[b]))}const z=X[13][2]-X[21][2];if(z>best){best=z;c.at=i/c.n}}}
+const GAIT=['stroll','walk','walkfast','jog','run'].map(k=>CLIP[k]);for(const c of[...GAIT,CLIP.hurt,CLIP.limp]){const M=MODEL.trooper;let best=-9;for(let i=0;i<c.n;i++){const W=[],X=[];for(const b of[0,1,2,11,12,13,19,20,21]){const p=PAR[b];W[b]=p<0?c.f[i][b]:qm(W[p],c.f[i][b]);X[b]=p<0?[0,0,0]:add(X[p],qv(W[p],M.off[b]))}const z=X[13][2]-X[21][2];if(z>best){best=z;c.at=i/c.n}}}
 /* hands: finger direction and palm direction in the rest pose, then on a gun whose muzzle points to +z */
 const HA={l:{f:nrm([.058,-.069,.030]),n:nrm([-.776,-.629,.054])},r:{f:nrm([-.058,-.069,.030]),n:nrm([.776,-.629,.054])}},handOn=(s,f,n)=>{f=nrm(f);n=nrm(sub(n,mul(f,dot3(f,n))));const q=qm(qm(face(f,n),qi(face(HA[s].f,HA[s].n))),MODEL.trooper.W[s=='l'?10:18]);return{q,o:add(mul(f,.084),mul(n,.034))}};
-const GRIP={r:handOn('r',[.10,-.22,.97],[1,.06,0]),lf:handOn('l',[-.72,-.24,.65],[-.30,.95,0]),lp:handOn('l',[-.12,-.20,.97],[-1,0,-.1])};
+const GRIP={r:handOn('r',[.10,-.22,.97],[1,.06,0]),lf:handOn('l',[-.72,-.24,.65],[-.30,.95,0]),lp:handOn('l',[-.12,-.20,.97],[-1,0,-.1]),/* on his own ribs */rib:handOn('l',[-1,.10,-.28],[.28,-.05,-1])};
 /* ragdoll: 15 points joined by sticks */
 const DOLL=[0,5,6,8,9,10,16,17,18,11,12,13,19,20,21],STICK=[[0,1,1],[1,2,1],[3,6,1],[1,3,1],[1,6,1],[2,3,.35],[2,6,.35],[9,12,1],[0,9,1],[0,12,1],[9,3,.5],[12,6,.5],[9,6,.35],[12,3,.35],[3,4,1],[4,5,1],[6,7,1],[7,8,1],[9,10,1],[10,11,1],[12,13,1],[13,14,1]];
 const UP=[0,1,0];
 return class Soldier{
-  constructor(kind,gun){const o=OUTFIT[kind],body=pick(o.body),M=this.M=MODEL[body];this.kind=kind;this.root=new T.Group();this.size=(o.big||1)*(.97+Math.random()*.05);this.root.scale.setScalar(this.size);const fig=LIB.cloneRig(M.scene),mat=clothes(body,kind,Math.random()<o.mask);this.lod=[];
-    fig.traverse(m=>{if(!m.isSkinnedMesh)return;m.material=mat;m.castShadow=m.receiveShadow=true;m.boundingSphere=new T.Sphere(V3(0,.95,0),1.5);m.visible=false;this.lod[+m.name[3]]=m});this.lod[1].visible=true;this.bones=this.lod[0].skeleton.bones;for(const b of this.bones)b.matrixAutoUpdate=true;this.root.add(fig);
+  /** rig: a body of his own, {root, bones}, for somebody whose face is known */
+  constructor(kind,gun,rig){const o=OUTFIT[kind],body=rig?'trooper':pick(o.body),M=this.M=MODEL[body];this.kind=kind;this.root=rig?rig.root:new T.Group();this.size=rig?1:(o.big||1)*(.97+Math.random()*.05);this.root.scale.setScalar(this.size);this.lod=[];if(rig)this.bones=rig.bones;else{const fig=LIB.cloneRig(M.scene),mat=clothes(body,kind,Math.random()<o.mask);
+    fig.traverse(m=>{if(!m.isSkinnedMesh)return;m.material=mat;m.castShadow=m.receiveShadow=true;m.boundingSphere=new T.Sphere(V3(0,.95,0),1.5);m.visible=false;this.lod[+m.name[3]]=m});this.lod[1].visible=true;this.bones=this.lod[0].skeleton.bones;for(const b of this.bones)b.matrixAutoUpdate=true;this.root.add(fig)}
     this.gunGrp=new T.Group();this.root.add(this.gunGrp);this.gunName=gun;if(gun){this.gun=new T.Mesh(GUNGEO[gun],GUNM);this.gun.rotation.y=Math.PI;this.gun.castShadow=true;this.gunGrp.add(this.gun);this.H=HOLD[gun]}
-    this.ph=Math.random();this.t=Math.random()*60;this.aim=this.cr=this.mv=this.dead=this.pitch=this.kick=this.sit=this.look=this.lookS=this.hipY=this.flinch=0;this.idle=pick(['idle','look','nervous','idle']);this.sp=0;this.old=null;this.W=M.W.map(q=>q);this.X=M.X.map(q=>q);this.flin=[0,0]}
+    this.ph=Math.random();this.t=Math.random()*60;this.aim=this.cr=this.mv=this.dead=this.pitch=this.kick=this.sit=this.look=this.lookS=this.hipY=this.flinch=this.slump=this.hitch=0;this.idle=pick(['idle','look','nervous','idle']);this.sp=0;this.old=null;this.W=M.W.map(q=>q);this.X=M.X.map(q=>q);this.flin=[0,0]}
   /** Chooses the detail level from the distance to the camera. */
   detail(d){const k=LITE?(d<12?1:2):d<11?0:d<34?1:2;if(k!==this.lk){this.lk=k;this.lod.forEach((m,i)=>m.visible=i==k)}}
   update(dt,sp,aim,crouch){this.t+=dt;const r=this.root,rp=r.position;if(cam)this.detail(Math.hypot(rp.x-cam.position.x,rp.z-cam.position.z)*(cam.fov<40?.35:1));if(this.dead)return this.fall(dt);
@@ -74,15 +75,17 @@ return class Soldier{
     let want=0;if(this.old&&s>.15){const dx=rp.x-this.old[0],dz=rp.z-this.old[1];if(dx*dx+dz*dz>1e-7){let a=Math.atan2(dx,dz)-r.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>(this.back?1.35:1.85)){this.back=true;a=Math.atan2(Math.sin(a+Math.PI),Math.cos(a+Math.PI))}else this.back=false;want=clamp(a,-1.15,1.15)}}this.old=[rp.x,rp.z];
     const chest=A*(rifle?-.52:-.06);this.hipY+=(lerp(chest*.95,want,go)-this.hipY)*ease(8);const hipY=this.hipY;
     /* legs: blend neighbouring walks by speed */
-    let P=null;if(this.sit>.5)P=pose(CLIP.sit,this.t/10,true);else{P=pose(CLIP[A>.4||C>.4?'idle':this.idle],this.t/CLIP[this.idle].d/2,true);if(s>.03){let c,k=0,g;if(this.limp&&s>1.8)c=g=CLIP.hurt;else{let i=0;while(i<GAIT.length-2&&s>GAIT[i+1].v)i++;c=GAIT[i];g=GAIT[i+1];k=clamp((s-c.v)/(g.v-c.v),0,1)}const stride=lerp(c.go,g.go,k)*Math.max(1,Math.sqrt(s/g.v));this.ph+=(this.back?-1:1)*dt*Math.max(s,.35)/stride*(1+.25*C);const Q=c==g?pose(c,this.ph):blend(pose(c,this.ph),pose(g,this.ph),k);P=blend(P,Q,go)}}
-    const W=[],X=[],Q=P.q,Off=M.off,drop=this.sit>.5?0:.37*C,br=Math.sin(this.t*1.5)*.004,F=M.F;
+    let P=null;if(this.sit>.5)P=pose(CLIP.sit,this.t/10,true);else{P=pose(CLIP[A>.4||C>.4?'idle':this.idle],this.t/CLIP[this.idle].d/2,true);this.hitch*=1-ease(6);if(s>.03){let i=0;while(i<GAIT.length-2&&s>GAIT[i+1].v)i++;const c=GAIT[i],g=GAIT[i+1],k=clamp((s-c.v)/(g.v-c.v),0,1),on=(ph,l)=>ph+(this.back?-1:1)*dt*Math.max(s,.35)/l*(1+.25*C);this.ph=on(this.ph,lerp(c.go,g.go,k)*Math.max(1,Math.sqrt(s/g.v)));let ph=this.ph;
+      /* somebody who is hurt: slow steps as they were recorded; faster ones with a hitch whenever the right foot has to carry him, and a short stay on it; and a run that hurts */const H=this.limp?this.hob||={k:[1,0,0],l:0,r:0}:null;if(H){const w=s<1.05?0:s<3.2?1:2,b=(ph-.75)*6.2832;H.k=H.k.map((v,j)=>v+((j==w)-v)*ease(6));H.l=on(H.l,CLIP.limp.go*Math.max(1,Math.sqrt(s/CLIP.limp.v)));H.r=on(H.r,CLIP.hurt.go*Math.max(1,Math.sqrt(s/CLIP.hurt.v)));this.hitch=(.5+.5*Math.cos(b))**2*H.k[1]*go;ph+=.05*Math.sin(b)*H.k[1]}
+      let Q=blend(pose(c,ph),pose(g,ph),k);if(H){Q=blend(Q,pose(CLIP.limp,H.l),H.k[0]/(H.k[0]+H.k[1]+1e-6));Q=blend(Q,pose(CLIP.hurt,H.r),H.k[2])}P=blend(P,Q,go)}}
+    const W=[],X=[],Q=P.q,Off=M.off,drop=this.sit>.5?0:.37*C+.045*this.hitch,br=Math.sin(this.t*1.5)*.004,F=M.F;
     const fk=(i,p=PAR[i],w=W[p],x=X[p])=>{W[i]=qm(w,Q[i]);X[i]=add(x,qv(w,Off[i]))};
     W[0]=qm(RY(hipY),Q[0]);X[0]=[0,P.h,0];fk(1);fk(2);const W2=W[2],X2=X[2];/* thighs hang off the untwisted spine */for(const b of[11,12,13,14,19,20,21,22]){const p=PAR[b];fk(b,p,p==2?W2:W[p],p==2?X2:X[p])}
     /* spine: undo the hip turn, blade the shoulders behind the rifle, lean, follow the target up and down */
-    const pitch=this.pitch*A,twist=chest-hipY,lean=(.10*A*(rifle?1:.4)+.34*C*(.5+.5*go)+this.flin[0]-this.kick*.03)*(this.sit>.5?0:1),step1=qm(RY(twist/3),qm(RX(lean/3-pitch*.16),RZ(this.flin[1]/3)));
+    const pitch=this.pitch*A,twist=chest-hipY,lean=(.10*A*(rifle?1:.4)+.34*C*(.5+.5*go)+this.flin[0]-this.kick*.03+(this.limp?.08*(1-A)+.10*this.hitch:0))*(this.sit>.5?0:1)+.17*this.slump,step1=qm(RY(twist/3),qm(RX(lean/3-pitch*.16),RZ((this.flin[1]-.12*this.hitch)/3)));
     W[2]=qm(step1,W2);for(const i of[3,4]){fk(i);W[i]=qm(step1,W[i])}fk(5);const W5=W[5],X5=X[5];
     /* head keeps looking ahead (or where told), and dips to the stock when aiming a rifle */
-    const hy=(this.lookS*(1-A)-chest)*.5,hp=-pitch*.24-lean*.45+(rifle?.10*A:0),hs=qm(RY(hy),RX(hp));W[5]=qm(hs,W5);fk(6);W[6]=qm(qm(hs,RZ(rifle?-.10*A:0)),W[6]);
+    const hy=(this.lookS*(1-A)-chest)*.5,hp=-pitch*.24-lean*.45+(rifle?.10*A:0)+.62*this.slump,hs=qm(RY(hy),RX(hp));W[5]=qm(hs,W5);fk(6);W[6]=qm(qm(hs,RZ(rifle?-.10*A:0)),W[6]);
     fk(7,5,W5,X5);fk(15,5,W5,X5);
     /* crouch and stance: lower the hips, keep the feet where they were */
     if(drop>.002){const st=C*(1-go),fl=X[13],fr=X[21],fy=[Math.sin(hipY),0,Math.cos(hipY)],sx=[fy[2],0,-fy[0]];const tl=add(add(fl,mul(fy,.17*st)),mul(sx,.05*st)),tr=add(add(fr,mul(fy,-.24*st)),mul(sx,-.03*st));tr[1]+=.07*st;for(let i=0;i<=10;i++)if(X[i])X[i]=[X[i][0],X[i][1]-drop,X[i][2]];X5[1]-=X5===X[5]?0:drop;for(const i of[15])X[i]=[X[i][0],X[i][1]-drop,X[i][2]];X[11]=[X[11][0],X[11][1]-drop,X[11][2]];X[19]=[X[19][0],X[19][1]-drop,X[19][2]];
@@ -92,9 +95,9 @@ return class Soldier{
     if(this.gun){const H=this.H,cy=chest+(1-A)*(twist+hipY)*.5,run=sst(2.2,3.6,s)*(1-A),nk=[X[4][0]*.3+X5[0]*.7,X5[1],X[4][2]*.3+X5[2]*.7],kk=this.kick;let ga,oa,gl,ol;
       if(rifle){const pocket=add(mix3(X[16],nk,.30),[Math.sin(chest)*.095,.012,Math.cos(chest)*.095]);ga=qm(qm(RX(-pitch-kk*.035),RY(0)),RZ(.03));oa=sub(pocket,qv(ga,[0,H.b[1],-H.b[2]]));oa=add(oa,qv(ga,[0,0,-kk*.022]));
         const wob=Math.sin(this.ph*6.283*2)*.012*go,gy=lerp(.80,1.05,run),gd=lerp(.60,-.45,run);gl=qm(qm(RY(cy+gy+hipY*.2),RX(gd+C*.1)),RZ(lerp(-.12,.25,run)));ol=add(add(nk,qv(RY(cy),[lerp(-.055,.02,run),lerp(-.315,-.285,run)+wob,lerp(.215,.255,run)])),[0,br,0])}
-      else{ga=RX(-pitch-kk*.10);oa=add(add(nk,[.0-.035,-.045+pitch*.02,.47-Math.abs(pitch)*.05]),[0,Math.sin(pitch)*.40,-kk*.03]);gl=qm(RY(cy+.18),RX(1.0));ol=add(nk,qv(RY(cy),[-.015,-.40+br,.24]))}
+      else{ga=RX(-pitch-kk*.10);oa=add(add(nk,[.0-.035,-.045+pitch*.02,.47-Math.abs(pitch)*.05]),[0,Math.sin(pitch)*.40,-kk*.03]);if(this.limp){/* in one hand, beside his leg */const sw=Math.sin(this.ph*6.283)*.05*go;gl=qm(RY(cy+.10),RX(1.32-sw*3));ol=add(nk,qv(RY(cy),[-.255,-.585+br,.085+sw]))}else{gl=qm(RY(cy+.18),RX(1.0));ol=add(nk,qv(RY(cy),[-.015,-.40+br,.24]))}}
       const q=ql(gl,ga,A),o=mix3(ol,oa,A),gp=this.gunGrp;gp.position.set(...o);gp.quaternion.set(...q);const at=(p,g)=>sub(add(o,qv(q,[-p[0],p[1],-p[2]])),qv(q,g.o));
-      reach(W,X,LIMB.ar,F.ar,at(H.g,GRIP.r),[-.75,-1,-.25],qm(q,GRIP.r.q));if(rifle)reach(W,X,LIMB.al,F.al,at(H.f,GRIP.lf),[.55,-1,.05],qm(q,GRIP.lf.q));else reach(W,X,LIMB.al,F.al,at([.012,H.g[1]-.012,H.g[2]-.012],GRIP.lp),[.8,-1,-.1],qm(q,GRIP.lp.q))}
+      reach(W,X,LIMB.ar,F.ar,at(H.g,GRIP.r),[-.75,-1,-.25],qm(q,GRIP.r.q));if(rifle)reach(W,X,LIMB.al,F.al,at(H.f,GRIP.lf),[.55,-1,.05],qm(q,GRIP.lf.q));else{let p=at([.012,H.g[1]-.012,H.g[2]-.012],GRIP.lp),h=qm(q,GRIP.lp.q),el=[.8,-1,-.1];/* the other hand holds his ribs while it is not needed */if(this.limp&&A<.995){const d=qm(W[4],qi(M.W[4])),k=A*A*(3-2*A);p=mix3(add(X[4],qv(d,[.055,-.170,this.rib||.215])),p,k);h=ql(qm(d,GRIP.rib.q),h,k);el=mix3(qv(d,[1,-.55,.10]),el,k)}reach(W,X,LIMB.al,F.al,p,el,h)}}
     else if(this.tied){const b=X[1],z=qv(W[1],[0,0,1]);void z;for(const[k,sg]of[['ar',-1],['al',1]])reach(W,X,LIMB[k],F[k],[b[0]+sg*.05,b[1]+.13,b[2]-.21],[sg*1,-.2,-.9],null),fk(LIMB[k][2])}
     else for(const i of[8,9,10,16,17,18]){fk(i)}
     this.W=W;this.X=X;this.write()}

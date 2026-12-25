@@ -111,13 +111,12 @@ export const PEOPLE = {
   trooper: { id: 'Military_Male_04', tag: 'sm005', color: ['body_color_acu', 'equipment_color_acu', 'head_color', 'helmet_color_acu'], normal: ['body_normal', 'equipment_normal', 'head_normal', 'helmet_normal'] },
   gunner: { id: 'Military_Male_03', tag: 'sm004', color: ['body_color_acu', 'equipment_color_acu', 'head_color', 'helmet_color_acu', 'pistol_color'], normal: ['body_normal', 'equipment_normal', 'head_normal', 'helmet_normal'] },
   officer: { id: 'Military_Male_02', tag: 'sm024', color: ['body_color_acu', 'head_color_acu'], normal: ['body_normal', 'head_normal'] },
-  sergeant: { id: 'Military_Male_05', tag: 'sm022', color: ['body_color_acu', 'head_color_acu'], normal: ['body_normal', 'head_normal'] },
 };
 
 /** Motion-captured clips from Rocketbox. key = clip name in the game. Clips that travel live in the library's xy folder. */
 export const MOTION = {
   idle: 'static/m_idle_breathe_01', look: 'static/m_idle_look_around_01', nervous: 'static/m_idle_nervous_03', crouch: 'static/m_crouch_idle', sit: 'static/m_sit_chair_breathe_01', talk: 'static/m_gestic_talk_neutral_01',
-  walk: 'xy/m_walk_neutral_01', stroll: 'xy/m_walk_stroll_01', walkfast: 'xy/m_walk_fast_01', jog: 'xy/m_run_slow_01', run: 'xy/m_run_neutral_01', hurt: 'xy/m_run_injured',
+  walk: 'xy/m_walk_neutral_01', stroll: 'xy/m_walk_stroll_01', walkfast: 'xy/m_walk_fast_01', jog: 'xy/m_run_slow_01', run: 'xy/m_run_neutral_01', hurt: 'xy/m_run_injured', limp: 'xy/m_walk_bruised',
 };
 
 /** Real flags, unit patches and name tapes on the uniforms, to be covered: [x0, y0, x1, y1, copy-from offset x, y] as fractions of the texture. boots: leather areas. */
@@ -134,13 +133,15 @@ export const CAR = { url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-S
 export const HEADS = {
   ward: { id: 'Male_Adult_08', set: 'Adults', tag: 'm014' },
   marsh: { id: 'Business_Female_04', set: 'Professions', tag: 'f020' },
-  /* Ben Whitaker, as in the game and in the newspaper, and any other soldier. Seen for a few seconds only: small pictures */
-  ben: { id: 'Military_Male_05', set: 'Professions', tag: 'sm022', acu: true, px: [1024, 512] },
+  /* Ben Whitaker, in the films, in the base and in the newspaper */
+  ben: { id: 'Military_Male_05', set: 'Professions', tag: 'sm022', acu: true, px: [1536, 1024] },
+  /* any other soldier. Seen for a few seconds only: small pictures */
   grunt: { id: 'Military_Male_04', set: 'Professions', tag: 'sm005', px: [1024, 512], shapes: ['AK_25_JawOpen', 'AK_09_EyeBlinkLeft', 'AK_10_EyeBlinkRight'] },
 };
 /** What they wear. Any head fits on any of these. parts: materials of the library model, px: colour and normal pixels. */
 export const CLOTHES = {
   ward_tee: { id: 'Male_Adult_09', set: 'Adults', tag: 'm017', parts: ['body'], px: [1280, 1024], face: 'ward' },
+  /* what they left him */ben_rags: { id: 'Male_Adult_09', set: 'Adults', tag: 'm017', parts: ['body'], px: [1280, 1024], face: 'ben' },
   ward_linen: { id: 'Male_Adult_08', set: 'Adults', tag: 'm014', parts: ['body'], px: [1280, 1024], face: 'ward' },
   ward_coat: { id: 'Male_Adult_07', set: 'Adults', tag: 'm013', parts: ['body'], px: [1536, 1024], face: 'ward' },
   ward_ops: { id: 'Police_Male_02', set: 'Professions', tag: 'm158', parts: ['body', 'equipment'], px: [1536, 1024], face: 'ward' },

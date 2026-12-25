@@ -38,7 +38,9 @@ let ppW=0,ppH=0;/** Sets the size of the picture: w by h, drawn at p times that.
 const resize=()=>fit(innerWidth,innerHeight,pr);function fit(w,h,pr){R3.setPixelRatio(1);const W_=ppW=Math.max(8,Math.round(w*pr)),H_=ppH=Math.max(8,Math.round(h*pr));R3.setSize(W_,H_,false);RT.main.setSize(W_,H_);const hw=W_>>1,hh=H_>>1;for(const t of[RT.ao,RT.ao2])t.setSize(hw,hh);RT.ray.setSize(W_>>2,H_>>2);let a=hw,b=hh;RT.dn.forEach((t,i)=>{t.setSize(Math.max(2,a),Math.max(2,b));RT.up[i]?.setSize(Math.max(2,a),Math.max(2,b));a>>=1;b>>=1});cam.aspect=vcam.aspect=w/h;cam.updateProjectionMatrix();vcam.updateProjectionMatrix()}
 for(const t of RT.ex)t.setSize(1,1);addEventListener('resize',resize);
 /** stage: another scene to draw instead of the base, with the picture values that env has, and focus: V3(distance, strength, largest blur) */
-const LOOK={ao:!LITE,rays:!LITE,hurt:0,fade:0,mix:0,snap:true,stage:null};let exI=0,exT=0;const _sp=V3();
+const LOOK={ao:!LITE,rays:!LITE,hurt:0,fade:0,mix:0,thaw:0,snap:true,stage:null};let exI=0,exT=0;const _sp=V3();
+/** The last picture of a film (RT.old, LOOK.thaw = 1) melts into the game. */
+function thaw(dt){if(!(LOOK.thaw>0)||LOOK.stage)return;LOOK.thaw=Math.max(0,LOOK.thaw-dt/1.1);LOOK.mix=sst(0,1,LOOK.thaw);if(!LOOK.thaw)RT.old.setSize(4,4)}
 /** Draws the picture. to: into RT.old instead of onto the screen. LOOK.mix: how much of RT.old shines through, 0 to 1 */
 function render(to=null){const st=LOOK.stage,en=st||env;if(!st){aimSun();sky.position.copy(cam.position)}const now=performance.now()/1000,dt=Math.min(.2,Math.max(.001,now-exT));exT=now;
   /* sets of the film draw their puddles first */const undo=st?.before?.();R3.setRenderTarget(RT.main);R3.setClearColor(0,1);R3.clear();R3.render(st?st.scene:scene,cam);undo?.();

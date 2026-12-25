@@ -35,7 +35,7 @@ function hush(){says.length=0;barkT=mustT=0;try{curSay?.s?.stop()}catch{/* it ne
 const talking=()=>!!(curSay||says.length);
 function stepSay(dt){if(curSay&&(curSay.d-=dt)<=0){curSay=null;$('sub').replaceChildren()}while(!curSay&&says[0]?.f)says.shift().f();if(curSay||!says.length)return;
   const q=curSay=says.shift();if(q.gap)return;const how=G.mode=='end'?'radio':CHAN[q.w],b=document.createElement('b');b.textContent=q.w;$('sub').replaceChildren(b,document.createTextNode(' '+q.t));const nx=says.find(o=>o.id);if(nx)vox(nx.id,true);const lead=how=='radio'&&lastHow!='radio'?.24:.04;if(lead>.1)S.radio();lastHow=how;
-  vox(q.id).then(v=>{VOX.delete(q.id);if(!v||curSay!==q||!AC)return;const s=AC.createBufferSource(),A=how=='near'&&G.ally;s.buffer=v;s.connect(voiceOut(how,A?V3(A.pos.x,1.6,A.pos.z):null));s.start(AC.currentTime+lead);q.s=s;q.d=v.duration+lead+.22;if(how=='radio')hiss(lead,v.duration)})}
+  vox(q.id).then(v=>{VOX.delete(q.id);if(!v||curSay!==q||!AC)return;const s=AC.createBufferSource(),A=how=='near'&&G.ally;s.buffer=v;s.connect(voiceOut(how,A?V3(A.pos.x,1.6,A.pos.z):null));s.start(AC.currentTime+lead);if(q.w=='Whitaker')BEN.say(q.id,lead);q.s=s;q.d=v.duration+lead+.22;if(how=='radio')hiss(lead,v.duration)})}
 /* the faint noise of an open radio channel, and the click when it closes */
 function hiss(at,d){const t=AC.currentTime+at,n=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();n.buffer=nbuf;n.loop=true;b.type='bandpass';b.frequency.value=2300;b.Q.value=.5;g.gain.setValueAtTime(.016,t);g.gain.setValueAtTime(.016,t+d);g.gain.linearRampToValueAtTime(.07,t+d+.03);g.gain.linearRampToValueAtTime(0,t+d+.11);n.connect(b);b.connect(g);g.connect(master);n.start(t);n.stop(t+d+.13)}
 /* ---- guards ---- */
