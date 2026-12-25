@@ -101,10 +101,10 @@ FILM.shots.garage={
  front2:{p:[3.6,1.50,9.6],l:[7.3,1.95,-1.2],p2:[4.3,1.50,8.6],f:42,d:6,o:[8,1.5,-1],b:.003}};
 
 /* ---- the screenplay of the day ---- */
-FILM.scenes.day=D=>{const t0=D.t,o=D.day={},m0=o.m0=t0+.42,b0=o.b0=m0+.441,bt=n=>b0+n*BEAT,bar=n=>b0+n*4*BEAT,cue=(...a)=>D.cue(...a),cut=(...a)=>D.cut(...a);D.fade(t0,.16,0);
+FILM.scenes.day=D=>{const t0=D.t,o=D.day={},m0=o.m0=t0+1.20,b0=o.b0=m0+.441,bt=n=>b0+n*BEAT,bar=n=>b0+n*4*BEAT,cue=(...a)=>D.cue(...a),cut=(...a)=>D.cut(...a);
  D.at('kitchen','room','A day off');const K=D.role('w',COOK,'Ward');D.at('garage','room');const G=D.role('w',[-1.3,-.35,0],'Ward');const song=o.song={n:'song',t:m0,e:0,sync:1,g:.62,out:1.2};D.beds.push(song);const rain=(a,b,g,f)=>D.bed(f?'roof':'rain',a,b,{g,f:1100,in:.25,out:.3});
  /* he presses the key, and the day begins */
- D.at('kitchen','room');cut('press',t0);rain(t0,bar(1),.16,1);const key=RADIO.map((v,i)=>v+KEY[i]);K.clip(t0-2,'stand',{loop:true,place:[-1.42,.90,pi]});K.lean(t0-1,.20,.1);K.look(t0-1,key,{h:.6});K.mood(t0-1,CALM);K.hand('R',t0-1,t0-.5,{tip:1,p:[key[0],key[1]+.012,key[2]+.045],f:[-.10,-.22,-.97],n:[0,-.97,.22],c:[.16,1.15,.5]});K.hand('R',m0-.20,m0-.02,{p:key});K.hand('R',m0+.22,m0+.6,{p:[key[0]+.02,key[1]+.05,key[2]+.08]});K.hand('R',m0+1.0,m0+1.8,{k:0});cue(m0-.02,()=>SFX.key(1));K.look(m0+.9,[-1.3,1.7,.1],{d:.5});
+ D.at('kitchen','room');cut('press',t0,{mix:.9});rain(t0,bar(1),.16,1);const key=RADIO.map((v,i)=>v+KEY[i]);K.clip(t0-2,'stand',{loop:true,place:[-1.42,.90,pi]});K.lean(t0-1,.20,.1);K.look(t0-1,key,{h:.6});K.mood(t0-1,CALM);K.hand('R',t0+.1,t0+.85,{tip:1,p:[key[0],key[1]+.012,key[2]+.045],f:[-.10,-.22,-.97],n:[0,-.97,.22],c:[.16,1.15,.5]});K.hand('R',m0-.20,m0-.02,{p:key});K.hand('R',m0+.22,m0+.6,{p:[key[0]+.02,key[1]+.05,key[2]+.08]});K.hand('R',m0+1.0,m0+1.8,{k:0});cue(m0-.02,()=>SFX.key(1));K.look(m0+.9,[-1.3,1.7,.1],{d:.5});
  /* the house in the rain */
  D.at('garage','room');cut('front',bar(1));rain(bar(1),bar(3),.34);D.cap(bar(1)+.35,3.7,'Jack Ward','Captain, retired');
  /* breakfast */

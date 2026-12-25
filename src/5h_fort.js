@@ -56,9 +56,9 @@ FILM.shots.fort={
  inside:{p:[.45,1.22,FRONT-4.3],l:[-.08,1.24,FRONT+1.0],p2:[.42,1.22,FRONT-4.1],f:40,d:4,o:'m',b:.008,h:1.2}};
 const GO={t:0,v:0};
 /* ---- the screenplay of the meeting ---- */
-FILM.scenes.fort=D=>{const o=D.fort={},cut=(...a)=>D.cut(...a),cue=(...a)=>D.cue(...a);D.at('fort','rain','Fort Aldren');const t0=D.t,M=D.role('m',HER,'Marsh'),W=D.role('w',HIM,'Ward');let l;D.fade(t0+.05,.7,0);D.bed('rain',t0-.1,1e9,{g:.50,in:.5});const rain=D.beds.at(-1);D.bed('wind',t0,1e9,{g:.30,in:.8});const wind=D.beds.at(-1);
+FILM.scenes.fort=D=>{const o=D.fort={},cut=(...a)=>D.cut(...a),cue=(...a)=>D.cue(...a);D.at('fort','rain','Fort Aldren');const t0=D.t,M=D.role('m',HER,'Marsh'),W=D.role('w',HIM,'Ward');let l;D.bed('rain',t0-.1,1e9,{g:.50,in:.5});const rain=D.beds.at(-1);D.bed('wind',t0,1e9,{g:.30,in:.8});const wind=D.beds.at(-1);
  for(const a of[M,W])a.wet(-1,1);
- /* 1 she waits under the only lamp */cut('wide',t0);D.cap(t0+.9,4.2,'Fort Aldren, 23:41','Closed since 1994. Officially.');cue(t0+.3,()=>SFX.pad(12,[55,82.4,110],.040));const stop=t0+7.6;o.off=stop+1.6;
+ /* 1 she waits under the only lamp */cut('wide',t0,{mix:1.0});D.cap(t0+.9,4.2,'Fort Aldren, 23:41','Closed since 1994. Officially.');cue(t0+.3,()=>SFX.pad(12,[55,82.4,110],.040));const stop=t0+7.6;o.off=stop+1.6;
  o.car=t=>{const u=clamp((t-t0-1.0)/(stop-t0-1.0),0,1),e=1-(1-u)**1.9,z=lerp(44,CAR[1],e),b=sst(24,4,z);return[lerp(4.4,CAR[0],b),z,pi+.42*b*sst(.2,1,b)]};D.bed('car',t0+1.2,o.off,{hz:50,g:.24,f:420,in:2.6,out:.25,vol:t=>.05+.22*sst(t0+1.2,t0+5,t)});cue(stop-1.6,()=>SFX.brakes(.12));cue(stop-.9,()=>SFX.splash(.2));
  M.clip(t0-2,'stand',{loop:true});M.look(t0-1,[1.6,1.6,14],{h:.7});M.mood(t0-1,CALM);M.lean(t0-1,0);
  /* 2 the light finds her */cut('her',t0+5.3);M.mood(t0+5.5,{lid:.24,AK_19_EyeSquintLeft:.45,AK_20_EyeSquintRight:.45,AK_01_BrowDownLeft:.25,AK_02_BrowDownRight:.25},.5);M.look(t0+5.4,[3.0,.9,2],{h:.75,d:.6});

@@ -86,7 +86,7 @@ const PAPER=[.045,.76,.21],STAND=[-.06,-1.17,0],BY=[.71,.83,-1.56],POUR=[1.14,-.
 FILM.scenes.room=D=>{D.at('room','room','The room');const o=D.room={},A=D.role('w',SEAT.w,'Ward'),B=D.role('m',SEAT.m,'Marsh'),t0=D.t;let l;const{cue,cut,say}={cue:(a,f)=>D.cue(a,f),cut:(n,a,q)=>D.cut(n,a,q),say:(...a)=>D.say(...a)};
  D.bed('room',t0,0);D.bed('roof',t0,0,{g:.16,f:420,in:.1});const beds=D.beds.slice(-2);
  /* 1 out of the rain */
- cut('enter');o.open=[t0+.30,t0+3.0];cue(t0+.12,()=>SFX.latch(1));cue(t0+3.8,()=>SFX.shut(.9));for(let i=0;i<7;i++)cue(t0+.45+i*.60,()=>SFX.step(.16,.4));A.wet(-1,1);B.wet(-1,1);A.wet(t0+20,.55,70);B.wet(t0+20,.55,70);
+ cut('enter',t0,{mix:.7});o.open=[t0+.30,t0+3.0];cue(t0+.12,()=>SFX.latch(1));cue(t0+3.8,()=>SFX.shut(.9));for(let i=0;i<7;i++)cue(t0+.45+i*.60,()=>SFX.step(.16,.4));A.wet(-1,1);B.wet(-1,1);A.wet(t0+20,.55,70);B.wet(t0+20,.55,70);
  B.go(t0,'walk',[[1.28,4.2],[1.27,2.8],[1.30,.5],[1.14,-.60]],4.7,{ease:.25});A.go(t0,'walk',[[1.30,5.3],[1.26,3.0],[.96,1.6],[.36,1.16]],5.2,{ease:.2});A.look(t0,'m',{h:.4});B.look(t0,[.7,.9,-.3],{h:.3});A.mood(t0,TIRED);B.mood(t0,CALM);
  /* 2 coffee */
  D.wait(4.5);cut('wide');let t=D.t;A.clip(t,'down',{at:.25,fade:0});A.look(t,[.2,.9,.4],{h:.3});cue(t+.9,()=>SFX.chair(.5));cue(t+2.4,()=>SFX.cloth());cue(t+3.1,()=>SFX.chair(.3));B.clip(t+.2,'stand',{loop:true,place:POUR});B.look(t,[.7,.85,-.24],{h:.7});o.mugE=[Math.PI/2,0,0];o.mugF=[Math.PI/2,0,0];o.mugH=[.084,.054,-.046];

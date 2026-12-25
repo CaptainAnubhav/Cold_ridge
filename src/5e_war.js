@@ -54,7 +54,7 @@ const FAR=[[-1.5,1.6,-34],[2.6,4.6,-30],[-5,4.8,-26],[5.6,5,-24]];
 /** Theirs: bullets that come in and hit near q. */
 const incoming=(D,o,t,n,k,q,s=.6)=>{o.shots.push({t,n,p:FAR[k],q,s,in:1});D.cue(Math.max(0,t-.05),()=>{SFX.burst(n,.75,.55);SFX.whiz(.35)});D.cue(t+.24,()=>SFX.chip(.45))},outgoing=(D,o,t,n,p,q)=>{o.shots.push({t,n,p,q,s:1.2});D.cue(t,()=>SFX.burst(n,Math.abs(p[0]+.55)<2?.12:.35,Math.abs(p[0]+.55)<2?.8:.5))};
 FILM.scenes.war=D=>{D.at('war','war','The street');const t0=D.t,B=t0+15.6,o=war(D,t0,B),W=o.w,N=o.b,cut=(...a)=>D.cut(...a),cue=(...a)=>D.cue(...a),{low,aim}=o;let l;
- D.fades.push({t:t0,d:0,v:1});D.fade(t0+.7,1.5,0);const L0=D.beds.length;D.bed('wind',t0,B,{g:.5,in:1.5});D.bed('war',t0,B+.1,{g:1,in:2.2});D.bed('fire',t0,B+7,{g:.8,in:2});
+ const L0=D.beds.length;D.bed('wind',t0,B,{g:.5,in:1.5});D.bed('war',t0,B+.1,{g:1,in:2.2});D.bed('fire',t0,B+7,{g:.8,in:2});
  cue(t0+.25,()=>SFX.boom(.22));cue(t0+1.5,()=>SFX.burst(6,1,.7));cue(t0+3.9,()=>SFX.boom(.3));cue(t0+6.6,()=>SFX.burst(7,.9,.6));cue(t0+9.4,()=>SFX.boom(.35));cue(t0+11.2,()=>SFX.burst(5,.9,.6));
  /* 1 the street. Two come running back */
  cut('street',t0);o.y.go(t0,'run',[[2.6,-25],[.6,-14],[-1.6,-7.5],[-3.9,-1.2]],8.4,{at:.3});o.z.go(t0+.1,'run',[[5.2,-22],[2.1,-13.5],[1.9,-5],[2.3,2.2],[2.9,7]],9.6);W.look(t0,[0,1.4,-20]);N.only=[t0+7.0,1e9];o.y.look(t0,null);o.z.look(t0,null);o.x.look(t0,[-1,1.5,-30]);
