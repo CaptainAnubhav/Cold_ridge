@@ -19,11 +19,11 @@ Then open http://localhost:5173.
 
 `npm run build` writes the finished game to `dist/Cold_Ridge.html`. That single file is all a player needs: open it in a browser.
 
-`npm run playtest` lets the computer play the whole game and takes about a minute. Run this once first: `npx playwright install chromium`
+`npm run playtest` lets the computer play the whole game and takes two to three minutes. Run this once first: `npx playwright install chromium`
 
 ## How it plays
 
-- **Start game** opens with a film of seven and a half minutes. N, the right arrow or "Next scene" jumps to the next scene; Esc, Enter, Space or "Skip all" ends it. The Missions page plays it again. A shorter film leads to each of the other two bases.
+- **Start game** opens with a film of almost eight minutes. N, the right arrow or "Next scene" jumps to the next scene; Esc, Enter, Space or "Skip all" ends it. The Missions page plays it again. A shorter film leads to each of the other two bases, and one shows how the sergeant is cut loose.
 - **Three difficulties** in the settings: Easy, Normal and Hard. They change how well guards see, how fast and how straight they shoot, and how quickly you recover. You can switch at any time.
 - **Checkpoints** after every important step. If you fall, you go on from the last one, and Continue on the title screen does the same the next day.
 - **The way into Cold Ridge**: the main gate has a barrier: hold E to raise it, crouch under it or jump over it. A quieter way in is the hole in the fence on the east side.

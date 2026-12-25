@@ -125,7 +125,7 @@ Soldier bodies, arms and motion capture. https://github.com/microsoft/Microsoft-
 
 Characters `Military_Male_02`, `_03`, `_04` and `_05`, and `Military_Female_02` (only in the photo on the newspaper), with national flags, unit patches and name tapes painted out.
 
-The people of the films are put together from several characters and dyed. Jack Ward: the head of `Male_Adult_08` with a beard drawn for this game, in the clothes of `Male_Adult_07`, `_08` and `_09`, `Police_Male_02` (lettering painted out) and `Military_Male_04`. Evelyn Marsh: the head of `Business_Female_04` in the clothes of `Security_Female_01` (lettering painted out). Ben Whitaker: the head of `Military_Male_05`. Other soldiers and the pilot: the head of `Military_Male_04`. They do not show any real person. The face shapes that they speak with come from the same library. Motion clips listed in `tools/assets/manifest.mjs`.
+The people of the films are put together from several characters and dyed. Jack Ward: the head of `Male_Adult_08` with a beard drawn for this game, in the clothes of `Male_Adult_07`, `_08` and `_09`, `Police_Male_02` (lettering painted out) and `Military_Male_04`. Evelyn Marsh: the head of `Business_Female_04` in the clothes of `Security_Female_01` (lettering painted out). Ben Whitaker: the head of `Military_Male_05`, with wounds drawn for this game, in the clothes of `Male_Adult_09` (torn for this game) and `Military_Male_04`. Other soldiers and the pilot: the head of `Military_Male_04`. They do not show any real person. The face shapes that they speak with come from the same library. Motion clips listed in `tools/assets/manifest.mjs`.
 
 > MIT License
 >
