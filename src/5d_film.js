@@ -270,6 +270,6 @@ const FACES={DRY:{AK_05_BrowOuterUpRight:.45,AK_37_MouthPressRight:.25,AK_44_Mou
  FEAR:{wide:1,AK_21_EyeWideLeft:.85,AK_22_EyeWideRight:.85,AK_03_BrowInnerUp:.7,AK_25_JawOpen:.10},PAIN:{AK_01_BrowDownLeft:.7,AK_02_BrowDownRight:.7,AK_19_EyeSquintLeft:.6,AK_20_EyeSquintRight:.6,AK_25_JawOpen:.08},SHUT:{shut:1,AK_01_BrowDownLeft:.15,AK_02_BrowDownRight:.15},TENSE:{AK_01_BrowDownLeft:.42,AK_02_BrowDownRight:.42,AK_36_MouthPressLeft:.3,AK_37_MouthPressRight:.3,AK_19_EyeSquintLeft:.15,AK_20_EyeSquintRight:.15}};
 /** Where something is that is pushed around: a start, then moves from second a to b. */
 function moved(M,t){let{p,r}=M[0];for(let i=1;i<M.length;i++){const m=M[i];if(t<=m.a)break;const x=clamp((t-m.a)/(m.b-m.a),0,1),u=m.out?1-(1-x)**2:x*x*(3-2*x);p=p.map((v,e)=>lerp(v,m.p[e],u));r=lerp(r,m.r,u)}return{p,r}}
-return{LIPS,DROPS,Role,Actor,Carry,Place,Puffs,Rain,flakes,dome,halo,beam,wetGround,before,rainPane,rainGlass,cvs,packed,staged,hash,wob,last,ev,rest,forget,moved,along,pathLen,...FACES,set hurry(v){hurry=v},
+return{LIPS,DROPS,file,Role,Actor,Carry,Place,Puffs,Rain,flakes,dome,halo,beam,wetGround,before,rainPane,rainGlass,cvs,packed,staged,hash,wob,last,ev,rest,forget,moved,along,pathLen,...FACES,set hurry(v){hurry=v},
  /** The sets by name, and the scenes in the order in which they are played. */sets:{},shots:{},scenes:{}}
 })();

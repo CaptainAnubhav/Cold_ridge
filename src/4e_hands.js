@@ -33,8 +33,8 @@ patch(mat,'arms',s=>{Object.assign(s.uniforms,FU);s.uniforms.uPalm=PALM0;s.verte
 #ifdef FIELD
   float occ=max(fld(vGP+gN*.007).g,fld(vGP+gN*.016).g*1.15);gAO=1.-.80*smoothstep(.02,.42,occ);gSelf=sunLeft(vGP,gN,normalize(vGL));
 #endif
-  /* sleeves take the uniform colour, gloves become dark leather and knit */
-  vec3 slv=vec3(.112,.118,.066)*(.50+.50*clamp(lum/.19,0.,2.4)),glv=vec3(.066,.064,.056)*(.30+.70*clamp(lum/.14,0.,2.4));diffuseColor.rgb=mix(slv,glv,vGv)*(.86+.28*gr.r);`)
+  /* sleeves of Ward's black shirt, as in the film; gloves become dark leather and knit */
+  vec3 slv=vec3(.0165,.0175,.0200)*(.66+.34*clamp(lum/.19,0.,2.4)),glv=vec3(.066,.064,.056)*(.30+.70*clamp(lum/.14,0.,2.4));diffuseColor.rgb=mix(slv,glv,vGv)*(.86+.28*gr.r);`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.93,.70+.16*gr.g,vGv);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(gr.rgb-.5)*.16);').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=mix(.35,.8,vGv);/* cloth hardly shines */').replace('#include <aomap_fragment>',FIELD_AO+HELD_FILL)});
 const mesh=new T.SkinnedMesh(geo,mat);mesh.bindMode='detached';mesh.bind(new T.Skeleton(B,B.map(b=>b.matrixWorld.clone().invert())),new T.Matrix4());for(const b of B){b.removeFromParent();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false}const grp=new T.Group();grp.add(mesh);cam.add(grp);held(grp);
 /* ---- grips. All in gun space: muzzle to -z ---- */
@@ -88,6 +88,6 @@ function stepVM(dt){const p=P_,g=GUNS[p.cur];if(p.sw>0){p.sw-=dt;if(p.sw<.21&&p.
   o.position.set(lerp(g.hip[0],g.aim[0],a)+B_*.0085*h+clamp(p.lx*.45,-.045,.045)*h-.050*s*sp+dx*(1-a),lerp(g.hip[1],g.aim[1],a)-A_*.0110*h+dy*(1-a*.6)-p.land*.35*h+Math.sin(G.time*1.3)*.0016*h-clamp(p.ly*.35,-.035,.035)*h-.012*s-p.air*.0035*h-p.cr*.008*h,lerp(g.hip[2],g.aim[2],a)+SPR.z+dz+.045*s*sp);
   o.rotation.set(rx+SPR.r-.18*s*sp+p.air*.012*h,ry+SPR.y+clamp(p.lx*.7,-.10,.10)*h+(.72*s+.03*h*(1-s))*sp,rz+SPR.l+clamp(p.lx,-.13,.13)*h+B_*.012*h+(.30*s-.05*p.cr*h)*sp);o.updateMatrix();HANDS.pose(o,L,R,p.cur,p.cur=='wasp'?.035+.065*a:.03*a);o.updateMatrixWorld(true);HANDS.grp.updateMatrixWorld(true);if(p.gQ&&p.gT<.8*.60){nade.visible=false;tossG(gunPoint(nade.position.toArray()))}
   dot.material.opacity=p.cur=='kestrel'&&o.visible?sst(.55,.95,a):0;
-  const f=lerp(72+(p.sprint?5:0),g.fov,a);if(Math.abs(cam.fov-f)>.02){cam.fov+=(f-cam.fov)*Math.min(1,dt*18);cam.updateProjectionMatrix()}$('scope').style.opacity=scoped&&G.mode=='play'?1:0;if(G.vf>0){G.vf-=dt;if(G.vf<=0)vmf.visible=false}}
+  const f=lerp(72+(p.sprint?5:0),g.fov,a);/* the title and the last scene have cameras of their own */if(G.mode!='menu'&&G.mode!='end'&&Math.abs(cam.fov-f)>.02){cam.fov+=(f-cam.fov)*Math.min(1,dt*18);cam.updateProjectionMatrix()}$('scope').style.opacity=scoped&&G.mode=='play'?1:0;if(G.vf>0){G.vf-=dt;if(G.vf<=0)vmf.visible=false}}
 /** Where a point on the gun appears in the world, allowing for the gun's narrower lens. */
 const gunPoint=q=>{const m=V3(...q).applyMatrix4(VM[P_.cur].matrix),k=Math.tan(cam.fov*Math.PI/360)/Math.tan(vcam.fov*Math.PI/360);m.x*=k;m.y*=k;return m.applyMatrix4(cam.matrixWorld)},muzzleAt=()=>gunPoint(GUNS[P_.cur].muz);

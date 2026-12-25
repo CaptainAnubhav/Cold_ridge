@@ -125,7 +125,7 @@ Soldier bodies, arms and motion capture. https://github.com/microsoft/Microsoft-
 
 Characters `Military_Male_02`, `_03`, `_04` and `_05`, and `Military_Female_02` (only in the photo on the newspaper), with national flags, unit patches and name tapes painted out.
 
-The people of the opening film are put together from several characters and dyed. Jack Ward: the head of `Male_Adult_08` with a beard drawn for this game, in the clothes of `Male_Adult_07`, `_08` and `_09`, `Police_Male_02` (lettering painted out) and `Military_Male_04`. Evelyn Marsh: the head of `Business_Female_04` in the clothes of `Security_Female_01` (lettering painted out). They do not show any real person. The face shapes that they speak with come from the same library. Motion clips listed in `tools/assets/manifest.mjs`.
+The people of the films are put together from several characters and dyed. Jack Ward: the head of `Male_Adult_08` with a beard drawn for this game, in the clothes of `Male_Adult_07`, `_08` and `_09`, `Police_Male_02` (lettering painted out) and `Military_Male_04`. Evelyn Marsh: the head of `Business_Female_04` in the clothes of `Security_Female_01` (lettering painted out). Ben Whitaker: the head of `Military_Male_05`. Other soldiers and the pilot: the head of `Military_Male_04`. They do not show any real person. The face shapes that they speak with come from the same library. Motion clips listed in `tools/assets/manifest.mjs`.
 
 > MIT License
 >
@@ -152,11 +152,15 @@ The dialogue in `assets/voice/lines.json` was written for this game. `tools/asse
 
 ## Made for this game
 
-Guns, helicopter, airliner, building layout, terrain, story, dialogue and names are original. Sound effects are synthesised while the game runs.
+Guns, helicopters, airliner, motorbike, truck, the three bases, terrain, story, dialogue and names are original. Sound effects are synthesised while the game runs. The tune for the day at Ward's house (`assets/music/day.mp3`) was composed for this game and is played by `tools/assets/tune.mjs`.
+
+The three aerial photos (`assets/land/photo_*.webp`) are pictures of the game itself, taken by `tools/assets/photos.mjs`.
+
+Files in `private/` belong to whoever put them there. They are not part of this project, not in git and not in a build made with `--public`.
 
 ## Lettering (SIL Open Font License 1.1)
 
-The title is drawn by `tools/assets/logo.mjs` from the letter shapes of Barlow and Barlow Condensed, by Jeremy Tribby: https://github.com/jpt/barlow. The menus load the same fonts from Google Fonts.
+The title is drawn by `tools/assets/logo.mjs` from the letter shapes of Barlow and Barlow Condensed, by Jeremy Tribby: https://github.com/jpt/barlow. The menus use the same fonts: `tools/assets/fonts.mjs` fetches the files in `assets/font/` from Google Fonts, and the build packs them into the page.
 
 ## Printed papers in the opening film
 

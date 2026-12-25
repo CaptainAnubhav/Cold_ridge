@@ -1,8 +1,14 @@
 # Cold Ridge
 
-A first-person stealth shooter that runs in the browser from one HTML file. Three missions, a voiced story and two endings.
+A first-person stealth shooter that runs in the browser from one HTML file. Three missions in three different bases, a voiced story told in films, and two endings.
 
-Four soldiers went up Cold Ridge to check a weather station and never came back. The army blames an avalanche. Major Evelyn Marsh has a tape that says otherwise, and asks Captain Jack Ward to bring her old friend home.
+Captain Jack Ward has left the army, but the war still wakes him at six in the morning. Then a message arrives: code red, and coordinates. Four soldiers went up Cold Ridge to check a weather station and never came back. The army blames an avalanche. Major Evelyn Marsh has a tape that says otherwise.
+
+| Mission | Where | How you get there |
+|---|---|---|
+| 1 Dead channel | Cold Ridge, a snowed-in base at dusk | by helicopter, at the end of the opening film |
+| 2 The middle cell | Harrow Quarry, at night in a thunderstorm | on a motorbike you steal in mission 1 |
+| 3 Flight 212 | Widow's Peak, a radar station above the clouds at sunrise | in a truck, with the man you came for |
 
 Needs Node.js 20 or newer.
 
@@ -17,10 +23,10 @@ Then open http://localhost:5173.
 
 ## How it plays
 
-- **Start game** opens with a two-minute scene. Esc, Enter, Space or the Skip button ends it, and the Missions page plays it again.
+- **Start game** opens with a film of seven and a half minutes. N, the right arrow or "Next scene" jumps to the next scene; Esc, Enter, Space or "Skip all" ends it. The Missions page plays it again. A shorter film leads to each of the other two bases.
 - **Three difficulties** in the settings: Easy, Normal and Hard. They change how well guards see, how fast and how straight they shoot, and how quickly you recover. You can switch at any time.
 - **Checkpoints** after every important step. If you fall, you go on from the last one, and Continue on the title screen does the same the next day.
-- **The main gate** has a barrier: hold E to raise it, crouch under it or jump over it. A quieter way in is the hole in the fence on the east side.
+- **The way into Cold Ridge**: the main gate has a barrier: hold E to raise it, crouch under it or jump over it. A quieter way in is the hole in the fence on the east side.
 
 ## Controls
 
@@ -36,6 +42,14 @@ Then open http://localhost:5173.
 | Map, pause | M, P | Map, Pause |
 
 The page Controls on the title screen shows all of this too. Aim help (Off, Normal, Strong), difficulty, volume, look speed and picture quality (Auto, Low, High) are on the page Settings.
+
+## Your own music
+
+For the day at Ward's house the game brings its own tune. If you want to hear a song of your own there, cut it once:
+
+    node tools/assets/song.mjs "my song.mp3"
+
+It is kept in `private/`, which git ignores, and `npm run build` packs it into your copy of the game. **Do not give that copy to others** unless you have a licence for the song. For a copy that you may publish, build with `npm run build -- --public`, which leaves everything in `private/` out.
 
 ## Where things come from
 

@@ -116,9 +116,9 @@ function fail(t){if(G.mode!='play')return;G.mode='dead';G.deadT=0;release();S.si
 /* ---- the last scene: Flight 212 crosses the ridge ---- */
 function finish(){done('board');G.mode='end';G.endT=0;G.heli={st:'out',t:0};if(G.ally)G.ally.b.root.visible=false;$('note').hidden=true;release();ui();S.siren(false);hush();talk(4.4,'m3_end1',.3,'m3_end2',.5,'m3_end3',2);jet();/* the base has been burning for a while */for(let i=0;i<96;i++)if(G.fires.length)puff(G.fires[i%G.fires.length],Math.random()*8.5)}
 const END=24;
-function stepEnd(dt){const t=(G.endT+=dt),h=HELI.g.position;cam.fov=50;
+function stepEnd(dt){const t=(G.endT+=dt),h=HELI.g.position;cam.fov=56;
   if(t<4.6){/* the helicopter leaves the pad */const q=G.heli.t;cam.position.set(9,3.2+q*.7,-127.5);cam.lookAt(lerp(26,h.x,.8),h.y*.75+3,lerp(-92,h.z,.6))}
-  else{/* from the slope north of the pad: the burning base, the ridge, and a plane that is on course */const k=t-4.6,g=jet();if(!g.visible){g.visible=true;S.far()}const x=-230+k*27;cam.fov=46;cam.position.set(6+k*.35,17+k*.25,-168);g.position.set(6+x,176+k*1.3,190);g.rotation.set(0,Math.PI/2,-.02);cam.lookAt(6+x*.42,84+k*1.2,150);JET.tm.color.setRGB(1,.90,.82).multiplyScalar(fxLit()*2.4)}
+  else{/* from the slope north of the pad: the burning base, the ridge, and a plane that is on course */const k=t-4.6,g=jet();if(!g.visible){g.visible=true;S.far()}const x=-230+k*27;cam.fov=53;cam.position.set(6+k*.35,17+k*.25,-168);g.position.set(6+x,176+k*1.3,190);g.rotation.set(0,Math.PI/2,-.02);cam.lookAt(6+x*.42,84+k*1.2,150);JET.tm.color.setRGB(1,.90,.82).multiplyScalar(fxLit()*2.4)}
   cam.updateProjectionMatrix();cam.updateMatrixWorld();burn(dt,1.5);if(t>END||t>8&&!talking())results()}
 /** The words on the last page depend on the evidence and on Colonel Royce. */
 function epilogue(){const n=G.ev.size,ok=n>=NEED,L=['Flight 212 landed at 07:25 with 138 people on board. None of them will ever hear about Cold Ridge.'];

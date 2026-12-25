@@ -56,7 +56,7 @@ function close(){LOOK.stage=null;LOOK.fade=0;LOOK.snap=true;if(!plan)return;drop
 /* ---- playing it ---- */
 const cap=$('cap'),skipB=$('skip'),nextB=$('next');
 /** Shows the film, then calls after, with true when most of it was seen. It can be skipped at any moment. from: the second to start at. film: which one */
-function play(after,from=0,film='open'){if(run)return;audioInit();AC?.resume?.();hush();closeCard(true);dropAll();plan=direct(film);keep={near:cam.near,far:cam.far,fov:cam.fov};const r=run={t:from,after,ready:false,cue:0,say:0,on:null,cap:null,bus:null,beds:new Map(),seen:0,held:0};G.mode='intro';ui();LOOK.fade=1;render();cap.className='';cool();still();
+function play(after,from=0,film='open'){if(run)return;audioInit();AC?.resume?.();hush();closeCard(true);TWARD.leave();dropAll();plan=direct(film);keep={near:cam.near,far:cam.far,fov:cam.fov};const r=run={t:from,after,ready:false,cue:0,say:0,on:null,cap:null,bus:null,beds:new Map(),seen:0,held:0};G.mode='intro';ui();LOOK.fade=1;render();cap.className='';cool();still();
  if(AC){r.bus=AC.createGain();r.bus.connect(master);SND.to=r.bus;SND.wind?.gain.setTargetAtTime(0,AC.currentTime,.3);for(const l of plan.lines)if(l.t<from+90)vox(l.id,true);FILMSND.load()}
  seek(from);supply(from)}
 /* moves on to second t without playing what is in between */

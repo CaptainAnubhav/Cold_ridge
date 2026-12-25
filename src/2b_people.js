@@ -7,8 +7,7 @@ const OUTFIT={
   royce:{body:['officer'],uni:'#1d2226',kit:'#16191c',hat:'#6e1f1a',boot:'#0f0d0b',mask:0,big:1.04},
   officer:{body:['officer'],uni:'#3b4038',kit:'#3b4038',hat:'#3b4038',boot:'#16130f',mask:0},
   heavy:{body:['gunner'],uni:'#2e3134',kit:'#1d1f21',hat:'#232527',boot:'#151413',mask:1,big:1.07},
-  prisoner:{body:['sergeant'],uni:'#77765c',kit:'#77765c',hat:'#77765c',boot:'#4b4033',mask:0},
-  hero:{body:['trooper'],uni:'#6b6f50',kit:'#54573f',hat:'#646849',boot:'#4b4033',mask:0}};
+  prisoner:{body:['sergeant'],uni:'#77765c',kit:'#77765c',hat:'#77765c',boot:'#4b4033',mask:0}};
 /** Where hands and shoulder touch each gun, in the gun's own space (muzzle towards -z). g grip, f front hand, b butt */
 const HOLD={kestrel:{g:[0,-.072,.112],f:[0,.004,-.25],b:[0,-.012,.362]},hammer:{g:[0,-.072,.112],f:[0,.004,-.24],b:[0,-.012,.362]},longbow:{g:[0,-.082,.15],f:[0,-.020,-.18],b:[0,-.030,.438]},wasp:{g:[0,-.066,.086]}};
 /** Vector and rotation maths on plain arrays, and the solver that bends an arm or leg to reach a point. Shared by soldiers and the first-person hands. */

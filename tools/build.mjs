@@ -27,11 +27,14 @@ export function assetList() {
 /** Files in private/ are packed too, if there are any: music that may be played at home, but not published. `npm run build -- --public` leaves them out. */
 export const privateList = () => existsSync(root + 'private') && !process.argv.includes('--public') ? readdirSync(root + 'private').filter(f => /\.(mp3|m4a|webp|json)$/.test(f)).map(f => 'private/' + f) : [];
 
+/** The letters of the menus, as part of the style sheet: name_weight.woff2. */
+const fonts = () => readdirSync(root + 'assets/font').filter(f => f.endsWith('.woff2')).sort().map(f => { const [n, w] = f.slice(0, -6).split('_'); return `@font-face{font-family:"${n.split('-').map(s => s[0].toUpperCase() + s.slice(1)).join(' ')}";font-weight:${w};src:url(data:font/woff2;base64,${readFileSync(root + 'assets/font/' + f).toString('base64')}) format("woff2")}` }).join('\n');
+
 /** out: where to write the page, dist/Cold_Ridge.html unless told otherwise. */
 export function build(out = root + 'dist/Cold_Ridge.html') {
   const code = readdirSync(root + 'src').filter(f => f.endsWith('.js')).sort().map(f => read('src/' + f)).join('\n');
-  const pack = [...assetList().map(f => [f, 'assets/' + f]), ...privateList().map(f => [f, f])].map(([n, f]) => `<script type="text/plain" id="a:${n}">${readFileSync(root + f).toString('base64')}</script>`).join('\n');
-  const html = read('src/head.html') + pack
+  /* a private song takes the place of the game's own tune */const own = privateList(), pack = [...assetList().filter(f => !own.includes(f.replace('music/', 'private/'))).map(f => [f, 'assets/' + f]), ...own.map(f => [f, f])].map(([n, f]) => `<script type="text/plain" id="a:${n}">${readFileSync(root + f).toString('base64')}</script>`).join('\n');
+  const html = read('src/head.html').replace(/\/\*FONTS[^*]*\*\//, () => fonts()) + pack
     + '\n<script>/* three.js r160 and its GLTFLoader, MIT licence, https://threejs.org. meshoptimizer decoder, MIT licence, (c) Arseny Kapoulkine */\n' + bundleLib() + '\n</script>\n'
     + '<script>\n(async()=>{\n' + code + '\n})().catch(e=>{window.bootFailed?.(e);throw e});\n</script>\n</body></html>\n';
   mkdirSync(root + 'dist', { recursive: true });
