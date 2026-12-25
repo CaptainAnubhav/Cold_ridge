@@ -16,7 +16,7 @@ function voiceOut(how,p){const o=AC.createGain(),f=(type,hz,g=0,q=.7)=>{const b=
   else if(how=='phone')chain(o,f('highpass',520),f('highpass',420),f('peaking',1500,6,.9),drive(1.8),f('lowpass',3200),out(null,.52,.02));
   else if(how=='rain')chain(o,f('highpass',110),f('peaking',2600,3,.8),out(null,1.30,.03));
   else if(how=='war')chain(o,f('highpass',260),f('peaking',1900,8,.8),drive(3),out(null,.95,.55));
-  else if(how=='far')chain(o,f('highpass',300),f('lowpass',1500),drive(3),out(null,.34,1));
+  else if(how=='far')chain(o,f('highpass',300),f('lowpass',1700),drive(3),out(null,.48,1));
   else if(how=='cabin')chain(o,f('highpass',170),f('peaking',2500,5,.8),drive(1.5),out(null,1.15,.06));
   else if(how=='pilot')chain(o,f('highpass',420),f('highpass',380),f('peaking',1800,8,.8),drive(3),f('lowpass',3400),out(null,.60,.03));
   else chain(o,out(p,1.35,.14));
