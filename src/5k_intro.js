@@ -42,10 +42,10 @@ let busy=null;function supply(t){if(busy)return;const i=last(plan.cuts,t),L=[];f
  const n=L.find(n=>!Q[n]?.ready);if(!n)return;FILM.hurry=n==L[0];const r=run;busy=make(n,n!=L[0]).then(()=>{busy=null},e=>{busy=null;/* a story is no reason to keep somebody from playing */console.error(e);if(run===r&&r)stop()})}
 
 /* ---- the picture ---- */
-function camera(t,s,e,P){const u=clamp((t-s.t)/s.d,0,1),k=s.ease?u*u*(3-2*u):u,at=x=>typeof x=='function'?x(t,e):x,mix=(a,b)=>{a=at(a);return b?a.map((v,i)=>lerp(v,at(b)[i],k)):a},p=mix(s.p,s.p2),l=mix(s.l,s.l2),h=s.h??1;cam.position.set(p[0]+wob(t*1.7,1)*.010*h,p[1]+wob(t*1.9,2)*.010*h,p[2]+wob(t*1.5,3)*.010*h);_v.set(l[0]+wob(t*1.4,4)*.012*h,l[1]+wob(t*1.6,5)*.012*h,l[2]);
+function camera(t,s,e,P){const u=clamp((t-s.t)/s.d,0,1),k=s.ease?u*u*(3-2*u):u,at=x=>typeof x=='function'?x(t,e,s):x,mix=(a,b)=>{a=at(a);return b?a.map((v,i)=>lerp(v,at(b)[i],k)):a},p=mix(s.p,s.p2),l=mix(s.l,s.l2),h=s.h??1;cam.position.set(p[0]+wob(t*1.7,1)*.010*h,p[1]+wob(t*1.9,2)*.010*h,p[2]+wob(t*1.5,3)*.010*h);_v.set(l[0]+wob(t*1.4,4)*.012*h,l[1]+wob(t*1.6,5)*.012*h,l[2]);
   if(s.shake){const a=ev(s.shake,t);cam.position.x+=wob(t*19,7)*a;cam.position.y+=wob(t*23,8)*a;_v.x+=wob(t*21,9)*a*1.4;_v.y+=wob(t*17,10)*a*1.4}
   /* tall screens need a wider lens */const q=clamp(1.5/cam.aspect,1,2.1);cam.fov=2*Math.atan(Math.tan(lerp(s.f,s.f2??s.f,k)*Math.PI/360)*q)*180/Math.PI;cam.near=s.near||.06;cam.far=s.far||P.o.far||30;s.up?cam.up.fromArray(at(s.up)):cam.up.set(Math.sin(s.roll||0),Math.cos(s.roll||0),0);cam.lookAt(_v);cam.updateProjectionMatrix();cam.updateMatrixWorld();
-  const o=s.o===undefined?_v.fromArray(l):typeof s.o=='string'?_v.copy(e[s.o]||_v.fromArray(l)):_v.fromArray(at(s.o)),z=o.applyMatrix4(cam.matrixWorldInverse).z;P.stage.focus.set(Math.max(.05,-z),s.b??.03,.017)}
+  const w=at(s.o),o=w===undefined?_v.fromArray(l):typeof w=='string'?_v.copy(e[w]||_v.fromArray(l)):_v.fromArray(w),z=o.applyMatrix4(cam.matrixWorldInverse).z;P.stage.focus.set(Math.max(.05,-z),s.b??.03,.017)}
 /** The light in the air of a set: the base has its own, and gets it back when the film is over. */
 function enter(P){const g=P.stage;if(LOOK.stage===g)return;if(LOOK.stage)LOOK.stage.off?.();LOOK.stage=g;GU.uSnow.value=-1;GU.uAmb.value=g.amb;GU.uL0k.value=0;GU.uFogA.value.setRGB(...g.fog[0]);GU.uFogB.value.setRGB(...g.fog[1]);GU.uFogP.value.set(g.fog[2],g.fog[3],g.fog[4],0);g.before=()=>FILM.before(P)}
 /** Puts everybody and everything where they are at second t. False while the set is not built yet. */
