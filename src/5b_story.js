@@ -89,8 +89,14 @@ function interactions(){const L=[],n=G.mission,O=id=>objs.find(o=>o.id==id&&!o.o
   for(const id in EVID)if(evOpen(id)){const v=EVID[id];add(v.p.x,v.p.y,v.p.z,v.act,.5,()=>takeEv(id),v.r)}
   for(const e of G.enemies)if(!e.dead&&e.state!='combat'&&e.pos.distanceTo(p)<1.75&&Math.abs(e.pos.y-p.y)<.6&&Math.abs(angDiff(e.yaw,Math.atan2(e.pos.x-p.x,e.pos.z-p.z)))<1.15)add(e.pos.x,e.pos.y+1.3,e.pos.z,'Take down',0,()=>{damage(e,999,V3(Math.sin(e.yaw),0,Math.cos(e.yaw)));P_.kick=1;S.step(e.pos,.8);mark(true)},2);
   let b=null,bs=.62;const f=V3(0,0,-1).applyQuaternion(cam.quaternion);eye();for(const i of L){const d=i.p.distanceTo(_eye);if(d>i.r+.6)continue;const c=i.p.clone().sub(_eye).multiplyScalar(1/d).dot(f);if(c>bs||d<1){bs=Math.max(c,bs);b=i}}return b}
+/** A tank full of diesel goes up: a ball of fire that is seen from the landing pad, burning bits, and the bang, which needs a moment to get there. k: how big */
+function fireball(x,z,k=1){const p=V3(x,2,z),r=()=>Math.random()-.5,to=p.clone().sub(P_.pos),d=to.length();fx(flashTex,V3(x,5*k,z),{add:true,hot:9,s0:9*k,s1:38*k,l:.24});
+ for(let i=0;i<13;i++)fx(smokeTex,V3(x+r()*5*k,1.5+Math.random()*3,z+r()*5*k),{add:true,c:pick(['#ff8a2c','#ffab48','#ff6a1c']),hot:4.5,s0:3*k,s1:(10+Math.random()*7)*k,l:1.2+Math.random()*1.5,a:.95,v:V3(r()*15*k,(13+Math.random()*27)*k,r()*15*k)});
+ for(let i=0;i<9;i++)fx(smokeTex,V3(x+r()*5,3+Math.random()*4,z+r()*5),{c:'#24201d',s0:4*k,s1:(15+Math.random()*9)*k,l:4+Math.random()*3,a:.85,v:V3(r()*8+1.5,(17+Math.random()*18)*k,r()*8)});
+ for(let i=0;i<9;i++)fx(softTex,p,{add:true,c:'#ffb35e',hot:9,s0:.6,s1:.14,l:1.6+Math.random()*1.4,v:V3(r()*36*k,(12+Math.random()*20)*k,r()*36*k),g:11});
+ boomL.fire=false;boomL.position.set(x,7*k,z);boomL.distance=130;boomL.intensity=2600*k;setTimeout(()=>{if(G.mode!='play')return;S.boom(P_.pos.clone().add(to.multiplyScalar(Math.min(1,20/d))),1.5*k);if(k>.9&&AC)SFX.thunder(.5,3.5);G.shake=Math.min(1,G.shake+.45*k)},d*2.9)}
 /* the charges go off: the depot first, then the radar */
-function blast(){if(!G.blast||G.mission!=3)return;G.blast=0;for(const[x,z,t,r]of BASE.blast)setTimeout(()=>{if(G.mission!=3||G.mode!='play')return;explode(V3(x,1.5,z),11,150);G.fires.push(V3(x,2.5,z));boomL.intensity=900;if(r)W.radar.visible=false},t)}
+function blast(){if(!G.blast||G.mission!=3)return;G.blast=0;for(const[x,z,t,r]of BASE.blast)setTimeout(()=>{if(G.mission!=3||G.mode!='play')return;explode(V3(x,1.5,z),11,150);G.fires.push(V3(x,2.5,z));fireball(x,z,r?.6:1);if(r)W.radar.visible=false},t)}
 /** The generator stops: every lamp outside goes dark, and somebody comes to have a look. */
 function lightsOut(){G.dark=true;SFX.down(.5);let n=0;const q=BASE.at.power;for(const e of[...G.enemies].sort((a,b)=>a.pos.distanceTo(P_.pos)-b.pos.distanceTo(P_.pos)))if(!e.dead&&!e.fix&&e.state=='patrol'&&e.pos.distanceTo(P_.pos)>14&&n<1){n++;const L=V3(q[0],0,q[2]);setTimeout(()=>{if(!e.dead&&e.state=='patrol'&&G.mode=='play')e.suspect(L,false)},4500)}}
 function missionTick(dt){G.calm-=dt;if(G.cpT>0&&(G.cpT-=dt)<=0&&objs.some(o=>!o.ok)){saveCP();toast('Checkpoint')}const p=P_.pos,n=G.mission,O=id=>objs.find(o=>o.id==id&&!o.ok);
@@ -105,8 +111,9 @@ function missionTick(dt){G.calm-=dt;if(G.cpT>0&&(G.cpT-=dt)<=0&&objs.some(o=>!o.
       if(G.hold<14&&!G.heli){G.heli={st:'in',t:0};talk('m3_cole')}if(G.heli?.st=='wait'){done('hold');talkNow('m3_down')}}}
   G.alarm=Math.max(0,G.alarm-dt);if(G.alarm<=0)S.siren(false);burn(dt,1)}
 /** One puff of a tall smoke column, seen from far away. age: seconds it has already been rising */
-function puff(f,age=0){const v=V3(1.6+Math.random()*1.6,5.5+Math.random()*2.5,-.6+Math.random()*1.2),n=FX.length;fx(smokeTex,V3(f.x+(Math.random()-.5)*5,f.y+3,f.z+(Math.random()-.5)*5),{c:pick(['#2b2826','#35312e','#403b37']),s0:4,s1:21,l:9,a:.5,v,/* no drag */g:1e-6});if(age&&FX.length>n){const q=FX[n];q.t=age;q.s.position.addScaledVector(v,age)}}
-const burn=(dt,k)=>{if(k>1&&G.fires.length&&Math.random()<dt*14)puff(pick(G.fires));if(G.fires.length&&Math.random()<dt*22){const f=pick(G.fires);fx(smokeTex,V3(f.x+(Math.random()-.5)*4,f.y,f.z+(Math.random()-.5)*4),Math.random()<.5?{add:true,c:'#ff8a30',s0:2*k,s1:4.5*k,l:.8,a:.8,v:V3(0,4,0)}:{c:'#26231f',s0:3,s1:11*k,l:3.6,a:.75,v:V3(1.2,5.5,0)})}};
+function puff(f,age=0){const v=V3(1.6+Math.random()*1.6,5.5+Math.random()*2.5,-.6+Math.random()*1.2),n=FX.length;fx(smokeTex,V3(f.x+(Math.random()-.5)*5,f.y+3,f.z+(Math.random()-.5)*5),{c:pick(['#2b2826','#35312e','#403b37']),s0:5,s1:21,l:9,a:.72,v,/* no drag */g:1e-6});if(age&&FX.length>n){const q=FX[n];q.t=age;q.s.position.addScaledVector(v,age)}}
+/* what burns after the blast. k: how big, 1 while playing. The light of the blast goes on flickering there until a grenade needs it */
+const burn=(dt,k)=>{if(!G.fires.length)return;if(boomL.intensity<25)boomL.fire=true;if(boomL.fire){const f=G.fires[1]||G.fires[0];boomL.position.set(f.x,6,f.z);boomL.distance=110;boomL.intensity=430+260*nz(G.time*3.1,7)}if(Math.random()<dt*(k>1?14:LITE?5:9))puff(pick(G.fires));if(Math.random()<dt*(k>1?22:14)){const f=pick(G.fires);fx(smokeTex,V3(f.x+(Math.random()-.5)*4,f.y,f.z+(Math.random()-.5)*4),Math.random()<.5?{add:true,c:'#ff8a30',s0:k>1?2*k:3.4,s1:k>1?4.5*k:7.5,l:.8,a:.8,v:V3(0,k>1?4:6,0)}:{c:'#26231f',s0:3,s1:11*k,l:3.6,a:.75,v:V3(1.2,5.5,0)})}};
 /** What runs beside the mission itself: the step to the next mission, idle talk among guards, the glint of evidence. */
 function stepStory(dt){const p=P_.pos;
   if(G.noteT>0&&(G.noteT-=dt)<=0)$('note').hidden=true;
