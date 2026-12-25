@@ -145,6 +145,10 @@ The people of the films are put together from several characters and dyed. Jack 
 
 The dialogue in `assets/voice/lines.json` was written for this game. `tools/assets/voices.mjs` speaks it with the Kokoro-82M speech model (Apache License 2.0), https://huggingface.co/hexgrad/Kokoro-82M. The voices are synthetic; no actor was recorded or imitated. Only the finished mp3 files are in the game, not the model.
 
+## Cries in the burning forest (CC0)
+
+`assets/sound/cry_*.mp3` are cut from "Male Grunt/Yelling sounds" by HaelDB, CC0 1.0 (also offered as OGA-BY 3.0), https://opengameart.org/content/male-gruntyelling-sounds. `tools/assets/cries.mjs` shortens them, brings them to the same loudness and stores them as small mp3 files.
+
 ## Code libraries in the page
 
 - three.js r160 and its GLTFLoader, MIT, https://threejs.org
@@ -152,7 +156,7 @@ The dialogue in `assets/voice/lines.json` was written for this game. `tools/asse
 
 ## Made for this game
 
-Guns, helicopters, airliner, motorbike, truck, the three bases, terrain, story, dialogue and names are original. Sound effects are synthesised while the game runs. The tune for the day at Ward's house (`assets/music/day.mp3`) was composed for this game and is played by `tools/assets/tune.mjs`.
+Guns, helicopters, airliner, motorbike, truck, the three bases, terrain, story, dialogue and names are original. Sound effects are synthesised while the game runs, except for the cries named above. The tune for the day at Ward's house (`assets/music/day.mp3`) was composed for this game and is played by `tools/assets/tune.mjs`.
 
 The three aerial photos (`assets/land/photo_*.webp`) are pictures of the game itself, taken by `tools/assets/photos.mjs`.
 

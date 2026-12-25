@@ -32,7 +32,9 @@ const fonts = () => readdirSync(root + 'assets/font').filter(f => f.endsWith('.w
 
 /** out: where to write the page, dist/Cold_Ridge.html unless told otherwise. */
 export function build(out = root + 'dist/Cold_Ridge.html') {
-  const code = readdirSync(root + 'src').filter(f => f.endsWith('.js')).sort().map(f => read('src/' + f)).join('\n');
+  const files = readdirSync(root + 'src').filter(f => f.endsWith('.js')).sort().map(f => [f, read('src/' + f)]), code = files.map(f => f[1]).join('\n');
+  /* the film files keep their names in a block of their own, but a `function` in a block still takes the place of a function of the game with the same name */
+  const film = files.filter(([, c]) => /^\{/m.test(c.replace(/\/\*[^]*?\*\//g, '').trimStart().slice(0, 1))), games = files.filter(f => !film.includes(f)); for (const [f, c] of film) for (const [, n] of c.matchAll(/\bfunction\*? ([\w$]+)\(/g)) for (const [g, d] of games) if (new RegExp(`^(async )?function\\*? ${n.replace('$', '\\$')}\\(`, 'm').test(d)) throw new Error(`src/${f} and src/${g} both have a function called ${n}`);
   /* a private song takes the place of the game's own tune */const own = privateList(), pack = [...assetList().filter(f => !own.includes(f.replace('music/', 'private/'))).map(f => [f, 'assets/' + f]), ...own.map(f => [f, f])].map(([n, f]) => `<script type="text/plain" id="a:${n}">${readFileSync(root + f).toString('base64')}</script>`).join('\n');
   const html = read('src/head.html').replace(/\/\*FONTS[^*]*\*\//, () => fonts()) + pack
     + '\n<script>/* three.js r160 and its GLTFLoader, MIT licence, https://threejs.org. meshoptimizer decoder, MIT licence, (c) Arseny Kapoulkine */\n' + bundleLib() + '\n</script>\n'
