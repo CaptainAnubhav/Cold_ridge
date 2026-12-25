@@ -15,7 +15,7 @@ class Script{constructor(){Object.assign(this,{t:0,set:null,how:'room',who:{},li
  cap(at,d,a,b){this.caps.push({t:at,d,a,b})}
  /** Sound that goes on for a while, by its name in BEDS. */
  bed(n,a,b,o={}){this.beds.push({n,t:a,e:b,...o})}
- done(){this.end=this.t;for(const s in this.roles)for(const k in this.roles[s])this.roles[s][k].sort();for(const k of['cuts','marks'])this[k].sort((a,b)=>a.t-b.t);this.lines.sort((a,b)=>a.t-b.t);this.cues.sort((a,b)=>a[0]-b[0]);return this}
+ done(){this.end=this.t;for(const k of['cuts','marks'])this[k].sort((a,b)=>a.t-b.t);for(const s in this.roles){const C=this.cuts.filter(c=>c.set==s).map(c=>c.t);for(const k in this.roles[s])this.roles[s][k].snap(C)}this.lines.sort((a,b)=>a.t-b.t);this.cues.sort((a,b)=>a[0]-b[0]);return this}
 }
 /* lines without lip movements have their length here, in seconds: voices on the radio and far away */
 const LINELEN={o_t1:.8,o_t2:.8,o_t3:1};

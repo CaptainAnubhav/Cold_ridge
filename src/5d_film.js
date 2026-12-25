@@ -61,6 +61,8 @@ class Role{constructor(seat=[0,0,0]){Object.assign(this,{seat,track:[],looks:[],
  feet(f){this.foot=f}
  /** From second t on the person is limp: shot, or thrown through the air. to: when he is on his feet again. o: see Fall */
  fall(t,o={}){(this.downs||=[]).push({t,to:1e9,...o})}
+ /** What changes at once, a moment before a cut, belongs to the new shot and waits for it. Otherwise the last picture of the old shot shows it already: a hand is gone for a blink. C: the times of the cuts */
+ snap(C){this.sort();for(const c of C){const near=t=>t<c&&t>c-.13;for(const e of this.track)if(e.fade<=.06&&near(e.t)){e.t=c;e.fade=0}for(const k of['looks','moods','leans','wets'])for(const e of this[k])if(e.d<=.06&&near(e.t)){e.t=c-2e-4;e.d=1e-4}for(const s of'LR')for(const h of this.hands[s])if(h.b-h.a<=.06&&near(h.b)){h.a=c-2e-4;h.b=c-1e-4}}return this.sort()}
  sort(){for(const k of['track','looks','moods','leans','nods','wets','talk'])this[k].sort((a,b)=>a.t-b.t);for(const s of'LR')this.hands[s].sort((a,b)=>a.a-b.a);return this}
 }
 /** The point dist metres along a path, and the way it leads there. */
