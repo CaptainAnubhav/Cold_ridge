@@ -34,15 +34,16 @@ function eyeMat(map,who,fire){const c=IRIS[who]||IRIS.Ward;return staged(new T.M
 
 /* ---- what one person does, and when ---- */
 /** Times are seconds from the start of the film. seat: x, z, yaw, height, tilt (-1.57 lies on the back) */
-class Role{constructor(seat=[0,0,0]){Object.assign(this,{seat,track:[],looks:[],moods:[],leans:[{t:-9,v:0}],nods:[],wets:[],hands:{L:[],R:[]},talk:[]})}
- /** Plays a motion clip from second at, crossfading over fade seconds. to: hold there. place: x, z, yaw, height */
+class Role{constructor(seat=[0,0,0]){Object.assign(this,{seat,track:[],looks:[],moods:[],leans:[{t:-9,v:0,s:0}],nods:[],wets:[],hands:{L:[],R:[]},talk:[]})}
+ /** Plays a motion clip from second at, crossfading over fade seconds. to: hold there. pong: from there on swing between this second and the end. place: x, z, yaw, height */
  clip(t,n,o={}){this.track.push({t,n,at:0,sp:1,fade:.5,to:null,place:this.seat,...o});return this}
  /** Walks or runs along points [x,z], without sliding feet. d: how long it takes. ease: 1 starts and stops softly */
  go(t,n,path,d,o={}){this.track.push({t,n,at:0,sp:1,fade:.3,to:null,path,d,...o});return this}
  /** Looks at m (Marsh), w (Ward) or a point. d: how long the head takes. h: how far the head follows the eyes */
  look(t,p,o={}){this.looks.push({t,p,d:.55,h:.72,...o})}
  mood(t,m,d=.6){this.moods.push({t,m,d})}
- lean(t,v,d=1.3){this.leans.push({t,v,d})}
+ /** Leans forward by v, and by s to the left. */
+ lean(t,v,d=1.3,s=0){this.leans.push({t,v,d,s})}
  /** A small nod, or with side a shake of the head */
  nod(t,a=.09,d=.55,side=0){this.nods.push({t,a,d,side})}
  /** How wet the person is from second t on, 0 to 1 */
@@ -75,10 +76,10 @@ class Actor{
  /* --- how the body stands at a time --- */
  where(e,t){if(!e.path)return ev(e.place,t);const L=pathLen(e.path),x=clamp((t-e.t)/e.d,0,1),u=e.ease?lerp(x,x*x*(3-2*x),e.ease):x,p=along(e.path,(e.dist=u*L));return[p[0],p[1],p[2]+(e.turn||0),e.y||0]}
  pose(t){const L=this.s.track,i=last(L,t),e=L[i],p=L[i-1],w=p&&e.fade?sst(0,e.fade,t-e.t):1;for(const k in this.clips)for(const a of this.clips[k].a)a.setEffectiveWeight(0);/* the mixer only writes what has changed: take back what was added by hand in the last picture */for(const k in this.b)this.b[k].quaternion.copy(this.pure[k]);
-  const P0=this.where(e,t),on=(q,w,s)=>{const c=this.clips[q.n],a=c.a[s&1];let time;if(q.path){if(q!==e)this.where(q,t);time=((q.dist/c.v+q.at)%1)*c.d}else{const x=q.at+Math.max(0,t-q.t)*q.sp,end=q.to??c.d-.001;time=q.loop?q.at+(x-q.at)%(end-q.at):clamp(x,0,end)}a.enabled=true;a.setEffectiveWeight(w);a.time=time};on(e,w,i);if(w<1)on(p,1-w,i-1);this.mix.update(0);for(const k in this.b)this.pure[k].copy(this.b[k].quaternion);
+  const P0=[...this.where(e,t)],on=(q,w,s)=>{const c=this.clips[q.n],a=c.a[s&1];let time;if(q.path){if(q!==e)this.where(q,t);time=((q.dist/c.v+q.at)%1)*c.d}else{const x=q.at+Math.max(0,t-q.t)*q.sp,end=q.to??c.d-.001;if(q.pong!=null&&x>end){/* swings back and forth between two moments of the clip */const l=end-q.pong;time=q.pong+l*(.5+.5*Math.cos((x-end)/l*Math.PI*.8))}else time=q.loop?q.at+(x-q.at)%(end-q.at):clamp(x,0,end)}a.enabled=true;a.setEffectiveWeight(w);a.time=time};on(e,w,i);if(w<1){on(p,1-w,i-1);/* a movement that ends beside its own middle, like sitting down: the place goes over as softly as the pose does */const O=this.where(p,t);if(Math.hypot(O[0]-P0[0],O[1]-P0[1])<.8){for(const k of[0,1,3,4])P0[k]=lerp(O[k]||0,P0[k]||0,w);P0[2]=O[2]+angDiff(O[2],P0[2])*w}}this.mix.update(0);for(const k in this.b)this.pure[k].copy(this.b[k].quaternion);
   const[x,z,y,h=0,tilt=0]=P0;this.root.position.set(x,h,z);this.root.rotation.set(tilt,y,0,'YXZ');
   {const W=this.s.wets;let v=0;for(const q of W)if(t>=q.t)v=lerp(v,q.v,sst(0,q.d,t-q.t));this.wet.value=v}
-  /* leaning in: the whole back, from the hips */const N=this.s.leans,j=last(N,t),v=lerp(N[j-1]?.v||0,N[j].v,sst(0,N[j].d,t-N[j].t));if(Math.abs(v)>.001)for(const[k,f]of[['Spine',.4],['Spine1',.35],['Spine2',.25]]){this.root.updateMatrixWorld(true);this.turn(this.b[k],_q.setFromAxisAngle(_v.set(Math.cos(y),0,-Math.sin(y)),v*f))}
+  /* leaning in: the whole back, from the hips */const N=this.s.leans,j=last(N,t),lu=sst(0,N[j].d,t-N[j].t),v=lerp(N[j-1]?.v||0,N[j].v,lu),ls=lerp(N[j-1]?.s||0,N[j].s,lu);if(Math.abs(v)+Math.abs(ls)>.001)for(const[k,f]of[['Spine',.4],['Spine1',.35],['Spine2',.25]]){this.root.updateMatrixWorld(true);this.turn(this.b[k],_q.setFromAxisAngle(_v.set(Math.cos(y),0,-Math.sin(y)),v*f));if(ls)this.turn(this.b[k],_q.setFromAxisAngle(_v.set(Math.sin(y),0,Math.cos(y)),-ls*f))}
   this.root.updateMatrixWorld(true);this.see()}
  /** Finds the middle between the eyes. */
  see(){return this.b.LEye.getWorldPosition(this.eye).add(this.b.REye.getWorldPosition(_v)).multiplyScalar(.5)}
